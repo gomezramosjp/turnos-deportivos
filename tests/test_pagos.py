@@ -1,46 +1,71 @@
-from datetime import time
+from collections import defaultdict
+from datetime import datetime, time
 
 import pytest
 
 from app import db
-from app.models import Cancha, EstadoTurno, Turno
+from app.cuentas_mp import guardar_cuenta
+from app.models import Cancha, Complejo, EstadoTurno, TipoCancha, Turno
 from app.pagos import confirmar_pago
 
 
 class MPFalso:
-    """Reemplaza al SDK de Mercado Pago, sin conexión."""
+    """Reemplaza al SDK de Mercado Pago, sin conexión. Una instancia por cuenta."""
 
     def __init__(self):
-        self.estado = "created"       # orden creada, sin pagar
-        self.ordenes_creadas = 0
+        self.pagos = []               # los que devuelve la búsqueda
+        self.preferencias = []        # los datos con los que se creó cada link
 
-    def order(self):
-        return self
+    def preference(self):
+        return PreferenciasFalsas(self)
 
     def payment(self):
-        return self
+        return PagosFalsos(self)
+
+    def pagar(self, estado="approved", codigo="ABCD2345"):
+        self.pagos.append({"id": len(self.pagos) + 1, "status": estado,
+                           "external_reference": codigo, "transaction_amount": 5000})
+
+
+class PreferenciasFalsas:
+    def __init__(self, mp):
+        self.mp = mp
 
     def create(self, datos):
-        self.ordenes_creadas += 1
-        return {"status": 201, "response": {
-            "id": "ORDEN1", "checkout_url": "https://mp.falso/pagar"}}
+        self.mp.preferencias.append(datos)
+        return {"status": 201, "response": {"id": "PREF1", "init_point": "https://mp.falso/pagar"}}
 
-    def get(self, orden_id):
-        return {"response": {
-            "id": orden_id, "status": self.estado,
-            "external_reference": "ABCD2345", "total_paid_amount": "5000.00",
-            "checkout_url": "https://mp.falso/pagar"}}
+    def get(self, id):
+        if not self.mp.preferencias:
+            return {"status": 404, "response": {"message": "not found"}}
+        return {"status": 200, "response": {"id": id, "init_point": "https://mp.falso/pagar"}}
+
+
+class PagosFalsos:
+    def __init__(self, mp):
+        self.mp = mp
 
     def search(self, filtros):
-        return {"response": {"results": []}}
+        return {"response": {"results": [p for p in self.mp.pagos if not p.get("demorado")]}}
+
+    def get(self, id):
+        return {"response": next((p for p in self.mp.pagos if p["id"] == int(id)), {})}
 
 
 @pytest.fixture
-def mp(monkeypatch):
-    """Reemplaza el SDK real por el falso durante el test."""
-    falso = MPFalso()
-    monkeypatch.setattr("app.pagos.mercadopago.SDK", lambda token: falso)
-    return falso
+def cuentas(monkeypatch):
+    """Una cuenta de MP falsa por token: {"token-demo": MPFalso, ...}"""
+    cuentas = defaultdict(MPFalso)
+    monkeypatch.setattr("app.cuentas_mp.mercadopago.SDK", lambda token: cuentas[token])
+    return cuentas
+
+
+@pytest.fixture
+def mp(cuentas, complejo):
+    """La cuenta falsa que conectó Complejo Demo."""
+    guardar_cuenta(complejo.id, "token-demo").nombre = "demo@mp.com"
+    db.session.commit()
+    return cuentas["token-demo"]
 
 
 @pytest.fixture
@@ -65,7 +90,7 @@ def test_si_no_pago_sigue_pendiente(mp, cliente, turno):
 
 def test_la_sena_se_registra_una_sola_vez(mp, cliente, turno):
     cliente.get("/reservar/pagar/ABCD2345")
-    mp.estado = "processed"
+    mp.pagar()
     confirmar_pago(turno)
     confirmar_pago(turno)             # MP puede notificar dos veces
     assert turno.estado == EstadoTurno.SENADO
@@ -75,12 +100,85 @@ def test_la_sena_se_registra_una_sola_vez(mp, cliente, turno):
 def test_tocar_pagar_dos_veces_usa_la_misma_orden(mp, cliente, turno):
     cliente.get("/reservar/pagar/ABCD2345")
     cliente.get("/reservar/pagar/ABCD2345")
-    assert mp.ordenes_creadas == 1
+    assert len(mp.preferencias) == 1
 
 
 def test_si_ya_pago_no_se_le_cobra_de_nuevo(mp, cliente, turno):
     cliente.get("/reservar/pagar/ABCD2345")
-    mp.estado = "processed"
+    mp.pagar()
     cliente.get("/reservar/pagar/ABCD2345")   # reintento desde una página desactualizada
-    assert mp.ordenes_creadas == 1
+    assert len(mp.preferencias) == 1
     assert turno.estado == EstadoTurno.SENADO
+
+
+def test_el_link_vence_con_el_plazo_de_la_sena(mp, cliente, turno):
+    cliente.get("/reservar/pagar/ABCD2345", base_url="https://turnos.test")
+    datos = mp.preferencias[0]
+    assert datetime.fromisoformat(datos["expiration_date_to"]) == turno.vence_sena.replace(
+        microsecond=turno.vence_sena.microsecond // 1000 * 1000)
+    assert datos["items"][0]["unit_price"] == 5000
+    assert "Complejo Demo" in datos["items"][0]["title"]
+    assert datos["notification_url"] == "https://turnos.test/pagos/aviso/ABCD2345"
+
+
+def test_en_localhost_no_se_mandan_direcciones_que_mp_rechaza(mp, cliente, turno):
+    cliente.get("/reservar/pagar/ABCD2345")
+    assert "notification_url" not in mp.preferencias[0] and "auto_return" not in mp.preferencias[0]
+
+
+def test_el_aviso_de_mp_registra_la_sena(mp, cliente, turno):
+    cliente.get("/reservar/pagar/ABCD2345")
+    cliente.post("/pagos/aviso/ABCD2345?type=payment&data.id=1")
+    assert turno.estado == EstadoTurno.PENDIENTE_SENA   # un aviso sin pago real no hace nada
+    mp.pagar()
+    mp.pagos[0]["demorado"] = True                      # la búsqueda todavía no lo ve
+    for _ in range(2):
+        assert cliente.post("/pagos/aviso/ABCD2345?type=payment&data.id=1").status_code == 200
+    assert (turno.estado, turno.monto_pagado) == (EstadoTurno.SENADO, 5000)
+
+
+def test_el_pago_de_otro_turno_no_sirve(mp, cliente, turno):
+    cliente.get("/reservar/pagar/ABCD2345")
+    mp.pagar(codigo="OTRO2345")
+    cliente.get("/reservar/confirmado/ABCD2345?payment_id=1")
+    cliente.post("/pagos/aviso/ABCD2345?type=payment&data.id=1")
+    assert turno.estado == EstadoTurno.PENDIENTE_SENA
+
+
+def test_un_pago_en_proceso_se_avisa_en_el_ticket(mp, cliente, turno):
+    cliente.get("/reservar/pagar/ABCD2345")
+    mp.pagar("in_process")
+    assert "se está procesando" in cliente.get("/reservar/confirmado/ABCD2345").text
+
+
+def test_cada_complejo_cobra_en_su_cuenta(mp, cuentas, cliente, turno, manana):
+    pepe = Complejo(nombre="Pepe", slug="pepe")
+    db.session.add(pepe)
+    db.session.flush()
+    f5 = TipoCancha(nombre="F5", precio_hora=20000, monto_sena=5000, complejo_id=pepe.id)
+    db.session.add(f5)
+    db.session.flush()
+    cancha = Cancha(nombre="Cancha 1", tipo_id=f5.id, complejo_id=pepe.id)
+    db.session.add(cancha)
+    db.session.flush()
+    suyo = Turno(cancha_id=cancha.id, fecha=manana, hora_inicio=time(20), nombre_cliente="Ana",
+                 telefono_cliente="2644123456", codigo_reserva="PEPE2345", precio=20000, monto_sena=5000)
+    db.session.add(suyo)
+    db.session.commit()
+
+    # Sin cuenta conectada no se cobra: nunca se usa la de otro complejo
+    pagina = cliente.get("/reservar/confirmado/PEPE2345").text
+    assert "/reservar/pagar/" not in pagina and "Comunicate con el complejo" in pagina
+    assert cliente.get("/reservar/pagar/PEPE2345").location == "/reservar/confirmado/PEPE2345"
+    assert mp.preferencias == []
+
+    guardar_cuenta(pepe.id, "token-pepe")
+    db.session.commit()
+    cliente.get("/reservar/pagar/PEPE2345")
+    assert len(cuentas["token-pepe"].preferencias) == 1 and mp.preferencias == []
+
+
+def test_si_mp_rechaza_el_pago_el_cliente_ve_un_mensaje(mp, cliente, turno, monkeypatch):
+    monkeypatch.setattr(PreferenciasFalsas, "create", lambda self, datos: {"status": 401, "response": {}})
+    pagina = cliente.get("/reservar/pagar/ABCD2345", follow_redirects=True).text
+    assert "No pudimos abrir Mercado Pago" in pagina

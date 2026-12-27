@@ -16,7 +16,8 @@ if not (make_url(url_test).database or "").endswith("_test"):
     pytest.exit("La base de TEST_DATABASE_URL tiene que terminar en _test", returncode=1)
 
 os.environ["DATABASE_URL"] = url_test
-os.environ["MP_ACCESS_TOKEN"] = "token-falso"   # los tests nunca usan el token real
+os.environ["MP_APP_ID"] = "123"                 # los tests nunca usan la app real
+os.environ["MP_CLIENT_SECRET"] = "secreto-falso"
 
 from app import create_app, db, limiter  # noqa: E402
 from app.models import Cancha, Complejo, HorarioAtencion, TipoCancha  # noqa: E402

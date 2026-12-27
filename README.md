@@ -32,14 +32,14 @@ Aplicación web para reservar canchas de fútbol 5, fútbol 7 o pádel. El clien
 - **Backend:** Python, Flask, SQLAlchemy y Flask-Migrate (Alembic)
 - **Base de datos:** PostgreSQL
 - **Frontend:** Jinja2, Pico.css, CSS propio y JavaScript sin frameworks
-- **Pagos:** Mercado Pago (API de Orders y webhook)
+- **Pagos:** Mercado Pago (Checkout Pro, con la cuenta de cada complejo conectada por OAuth)
 - **Tests:** pytest
 - **Deploy:** Render, con Gunicorn, y base de datos en Neon
 
 ## Decisiones técnicas
 
 - **Sin reservas dobles.** Un índice único parcial en PostgreSQL (cancha, fecha y hora, sin contar los cancelados) impide que dos personas ocupen el mismo turno, aunque confirmen a la vez. Si una cancha se ocupa en ese instante, la app prueba con la siguiente libre del mismo tipo.
-- **Pagos verificados.** El webhook valida la firma de Mercado Pago, y la app consulta el estado del pago a la API antes de marcar un turno como señado. Si ya hay una orden sin pagar, la reutiliza para no cobrar dos veces.
+- **Pagos verificados.** La app nunca confía en el aviso que llega: consulta el pago a la API de Mercado Pago antes de marcar un turno como señado. Si ya hay un link sin pagar, lo reutiliza para no cobrar dos veces.
 - **Precio guardado en el turno.** Cambiar las tarifas no modifica las reservas ya hechas.
 - **Rápida con mucho historial.** Tres índices en la tabla de turnos evitan recorrerla entera en cada carga. En una prueba local con 165.000 turnos, armar la agenda bajó de 290 ms a 20 ms.
 - **Seguridad.** Contraseñas hasheadas, protección CSRF en los formularios y límite de intentos por IP en el login y en las reservas.
@@ -70,7 +70,7 @@ flask --app app run --debug
 
 La página de reservas queda en `http://localhost:5000` y el panel en `http://localhost:5000/admin`. Para que aparezcan horarios, cargá primero en el panel un tipo de cancha, una cancha y los horarios de atención.
 
-La seña online necesita credenciales de prueba de Mercado Pago. El resto funciona sin ellas.
+Para probar la seña online, conectá una cuenta de prueba de Mercado Pago con `flask --app app conectar-mp complejo-demo`, que te pide su Access Token. El resto funciona sin ella.
 
 ## Tests
 

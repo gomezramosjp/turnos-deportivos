@@ -6,7 +6,7 @@ from decimal import Decimal
 from flask import g
 from flask_login import UserMixin, current_user
 from typing import Optional
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, SmallInteger, String, UniqueConstraint, func, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, SmallInteger, String, Text, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 class Complejo(db.Model):
@@ -36,6 +36,17 @@ class Complejo(db.Model):
         if current_user and current_user.is_authenticated:
             return current_user.complejo
         return db.session.scalars(db.select(cls).order_by(cls.id).limit(1)).one()
+
+
+class CuentaMP(db.Model):
+    """El permiso para cobrar en la cuenta de Mercado Pago de un complejo."""
+    __tablename__ = "cuentas_mp"
+
+    complejo_id: Mapped[int] = mapped_column(ForeignKey("complejos.id"), primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(100), default="")   # mail o usuario de la cuenta
+    access_token: Mapped[str] = mapped_column(Text)                # cifrado, ver cuentas_mp.py
+    refresh_token: Mapped[Optional[str]] = mapped_column(Text)     # cifrado
+    vence: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
 
 class TipoCancha(db.Model):
@@ -175,7 +186,7 @@ class Turno(db.Model):
         DateTime(timezone=True), server_default=func.now())
     cancelado_en: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     motivo_cancelacion: Mapped[Optional[str]] = mapped_column(String(10))
-    mp_order_id: Mapped[Optional[str]] = mapped_column(String(64))
+    mp_order_id: Mapped[Optional[str]] = mapped_column(String(64))   # id de la preferencia de pago
     turno_fijo_id: Mapped[Optional[int]] = mapped_column(ForeignKey("turnos_fijos.id"))
     movido_por_cliente: Mapped[bool] = mapped_column(default=False, server_default="false")
 

@@ -1,107 +1,94 @@
-import mercadopago
-from app import db, csrf
-from app.models import EstadoTurno, Turno
-from app.tiempo import ahora_local
 from decimal import Decimal
-from flask import current_app, url_for
-from flask import Blueprint, abort, request
-from mercadopago.webhook import InvalidWebhookSignatureError, WebhookSignatureValidator
+
+from flask import Blueprint, request, url_for
+
+from app import csrf, db
+from app.cuentas_mp import sdk_de
+from app.models import Cancha, EstadoTurno, Turno
 
 bp = Blueprint("pagos", __name__, url_prefix="/pagos")
 
 
-def crear_link_pago(turno, cancha, monto):
-    """Crea la orden en MP y devuelve el link para pagar."""
-    sdk = mercadopago.SDK(current_app.config["MP_ACCESS_TOKEN"])
+def sdk_del_turno(turno):
+    """El SDK con la cuenta del complejo donde se juega el turno, o None."""
+    return sdk_de(db.session.get(Cancha, turno.cancha_id).complejo_id)
+
+
+def crear_link_pago(sdk, turno, cancha, monto):
+    """Crea la preferencia de pago en MP. Devuelve (id, link para pagar)."""
     volver = url_for("reservas.confirmado", codigo=turno.codigo_reserva, _external=True)
-    volver_ok = url_for("reservas.confirmado", codigo=turno.codigo_reserva, ok=1, _external=True)
-    quedan = turno.vence_sena - ahora_local()
-    minutos = max(int(quedan.total_seconds() // 60), 1)
-    importe = f"{monto:.2f}"  # Orders pide el monto como texto: "15000.00"
     datos = {
-        "type": "online",
-        "processing_mode": "manual",
-        "total_amount": importe,
-        "external_reference": turno.codigo_reserva,
         "items": [{
-            "title": f"Seña {cancha.complejo.nombre}, {cancha.nombre} {turno.fecha:%d/%m} {turno.hora_inicio:%H:%M}",
-            "unit_price": importe,
+            "title": f"Seña {cancha.complejo.nombre}, {cancha.nombre} "
+                     f"{turno.fecha:%d/%m} {turno.hora_inicio:%H:%M}",
+            "unit_price": float(monto),
+            "currency_id": "ARS",
             "quantity": 1,
         }],
-        "config": {"online": {
-            "success_url": volver_ok, "failure_url": volver, "pending_url": volver,
-            "auto_return": "approved",
-        }},
-        "expiration_time": f"PT{minutos}M",  # formato ISO 8601: "PT95M" = 95 minutos
+        "external_reference": turno.codigo_reserva,
+        "back_urls": {"success": f"{volver}?ok=1", "failure": volver, "pending": volver},
+        # El link vence junto con el plazo de la seña
+        "expires": True,
+        "expiration_date_to": turno.vence_sena.isoformat(timespec="milliseconds"),
+        # Sin Rapipago ni cajeros: se acreditan cuando el turno ya venció
+        "payment_methods": {"excluded_payment_types": [{"id": "ticket"}, {"id": "atm"}]},
     }
-    respuesta = sdk.order().create(datos)
+    if volver.startswith("https"):   # MP no acepta estos dos con localhost
+        datos["auto_return"] = "approved"
+        datos["notification_url"] = url_for("pagos.aviso", codigo=turno.codigo_reserva, _external=True)
+    respuesta = sdk.preference().create(datos)
     if respuesta["status"] not in (200, 201):
-        raise RuntimeError(f"MP rechazó la orden: {respuesta['response']}")
-    orden = respuesta["response"]
-    return orden["id"], orden["checkout_url"]
-    
-def pago_aprobado(turno):
-    """Busca en MP un pago aprobado con el código de la reserva (o None)."""
-    sdk = mercadopago.SDK(current_app.config["MP_ACCESS_TOKEN"])
-    busqueda = sdk.payment().search({"external_reference": turno.codigo_reserva})
-    for pago in busqueda["response"].get("results", []):
-        if pago.get("status") == "approved":
-            return pago
-    return None
+        raise RuntimeError(f"MP rechazó el pago: {respuesta['response']}")
+    return respuesta["response"]["id"], respuesta["response"]["init_point"]
 
-def link_vigente(turno):
-    """Si la orden anterior sigue esperando el pago, devuelve su link."""
+
+def link_vigente(sdk, turno):
+    """El link de pago que ya se creó para este turno, si existe en la cuenta conectada."""
     if not turno.mp_order_id:
         return None
-    sdk = mercadopago.SDK(current_app.config["MP_ACCESS_TOKEN"])
-    orden = sdk.order().get(turno.mp_order_id)["response"]
-    if orden.get("status") in ("created", "action_required"):
-        return orden.get("checkout_url")   # None si MP no lo devuelve
+    respuesta = sdk.preference().get(turno.mp_order_id)
+    return respuesta["response"].get("init_point") if respuesta["status"] == 200 else None
+
+
+def buscar_pagos(sdk, turno, pago_id=None):
+    """Los pagos del turno según MP. Con pago_id, también ese (la búsqueda puede tardar en verlo)."""
+    pagos = sdk.payment().search({"external_reference": turno.codigo_reserva})["response"].get("results", [])
+    if pago_id:
+        pagos.append(sdk.payment().get(pago_id)["response"])
+    # El pago_id viene de la dirección: se comprueba que sea de este turno
+    return [p for p in pagos if p.get("external_reference") == turno.codigo_reserva]
+
+
+def confirmar_pago(turno, pago_id=None):
+    """Consulta en MP si la seña está paga y, si lo está, la registra.
+
+    Devuelve "processed" (paga), "processing" (en proceso) o None.
+    """
+    if not turno.mp_order_id or turno.estado != EstadoTurno.PENDIENTE_SENA:
+        return None
+    sdk = sdk_del_turno(turno)
+    if sdk is None:
+        return None
+    pagos = buscar_pagos(sdk, turno, pago_id)
+    aprobado = next((p for p in pagos if p["status"] == "approved"), None)
+    if aprobado:
+        # El aviso de MP y el ticket pueden llegar juntos: el bloqueo evita registrarla dos veces
+        db.session.refresh(turno, with_for_update=True)
+        if turno.estado == EstadoTurno.PENDIENTE_SENA:
+            turno.registrar_pago(Decimal(str(aprobado["transaction_amount"])))
+        db.session.commit()
+        return "processed"
+    if any(p["status"] in ("pending", "in_process", "authorized") for p in pagos):
+        return "processing"
     return None
 
-def confirmar_pago(turno):
-    """Consulta en MP si la orden está pagada y, si lo está, registra la seña."""
-    if not turno.mp_order_id or turno.estado != EstadoTurno.PENDIENTE_SENA:
-        return False
-    sdk = mercadopago.SDK(current_app.config["MP_ACCESS_TOKEN"])
-    orden = sdk.order().get(turno.mp_order_id)["response"]
-    pagada = (orden.get("status") == "processed"
-              and orden.get("external_reference") == turno.codigo_reserva)
-    if not pagada:
-        pago = pago_aprobado(turno)
-        if pago:
-            orden = {"status": "processed",
-                     "total_paid_amount": pago["transaction_amount"]}
-            pagada = True
-    if pagada:
-        turno.registrar_pago(Decimal(str(orden["total_paid_amount"])))
-        db.session.commit()
-    return orden.get("status")   # "processed", "processing", "failed"...
 
-@bp.route("/webhook", methods=["POST"])
-@csrf.exempt                      # MP no envía token CSRF; la autenticidad la da la firma
-def webhook():
-    data_id = request.args.get("data.id", "")
-
-    # Verifica con la clave secreta que la notificación sea de Mercado Pago
-    try:
-        WebhookSignatureValidator.validate(
-            request.headers.get("x-signature"),
-            request.headers.get("x-request-id"),
-            data_id.lower(),      # MP firma los ids alfanuméricos en minúscula
-            current_app.config["MP_WEBHOOK_SECRET"],
-            tolerance_seconds=300,
-        )
-    except InvalidWebhookSignatureError:
-        abort(401)
-
-    if request.args.get("type") == "order" and data_id:
-        sdk = mercadopago.SDK(current_app.config["MP_ACCESS_TOKEN"])
-        orden = sdk.order().get(data_id)["response"]
-        turno = db.session.scalar(
-            db.select(Turno).where(Turno.codigo_reserva == orden.get("external_reference"))
-        )
-        if turno:
-            turno.mp_order_id = orden["id"]   # puede haber más de una orden por turno
-            confirmar_pago(turno)             # no registra dos veces el mismo pago
-    return "", 200                            # MP reintenta si no recibe un 200 rápido
+@bp.route("/aviso/<codigo>", methods=["POST"])
+@csrf.exempt   # MP no envía token CSRF
+def aviso(codigo):
+    """MP avisa que hubo un pago. No se confía en el aviso: solo dispara la consulta a MP."""
+    turno = db.session.scalar(db.select(Turno).where(Turno.codigo_reserva == codigo))
+    if turno:
+        es_pago = request.args.get("type", request.args.get("topic")) == "payment"
+        confirmar_pago(turno, request.args.get("data.id") or request.args.get("id") if es_pago else None)
+    return "", 200

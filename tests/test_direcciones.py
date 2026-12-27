@@ -4,7 +4,7 @@ from datetime import time
 import pytest
 
 from app import db
-from app.models import (Cancha, Complejo, EstadoTurno, HorarioAtencion, TipoCancha, Turno)
+from app.models import (Administrador, Cancha, Complejo, EstadoTurno, HorarioAtencion, TipoCancha, Turno)
 
 
 @pytest.fixture
@@ -112,3 +112,16 @@ def test_la_marca_va_en_todas_las_paginas(app, cliente, pepe):
     for url in ("/pepe/", "/pepe/cancelar", "/login"):
         assert app.config["MARCA"] in cliente.get(url).text
     assert "Complejo Demo" not in cliente.get("/login").text
+
+
+def test_el_dueno_ve_la_pagina_como_un_cliente(cliente, complejo, pepe):
+    admin = Administrador(usuario="demo", password_hash="x", complejo_id=complejo.id)
+    db.session.add(admin)
+    db.session.commit()
+    with cliente.session_transaction() as sesion:
+        sesion["_user_id"] = str(admin.id)
+    pagina = cliente.get("/pepe/").text
+    assert "Volver al panel" in pagina
+    assert "Complejo Demo" not in pagina and "menu-admin" not in pagina
+    panel = cliente.get("/admin").text
+    assert "menu-admin" in panel and "Complejo Demo" in panel and "Volver al panel" not in panel

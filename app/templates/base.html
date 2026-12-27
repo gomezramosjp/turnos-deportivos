@@ -23,14 +23,17 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
     {% block estilos %}{% endblock %}
 </head>
+{# En las páginas del cliente el dueño ve lo mismo que un cliente, más un link a su panel #}
+{% set pagina_cliente = request.blueprint == 'reservas' %}
+{% set menu_admin = current_user.is_authenticated and not pagina_cliente %}
 <body class="{% block clase_body %}{% endblock %}">
   <main class="container">
     <nav>
       <ul><li>
-        <a href="{{ url_for('auth.panel') if current_user.is_authenticated else url_for('reservas.elegir') }}"><strong>{{ marca }}</strong></a>
-        {% if current_user.is_authenticated %}<small class="complejo-admin">{{ current_user.complejo.nombre }}</small>{% endif %}
+        <a href="{{ url_for('auth.panel') if menu_admin else url_for('reservas.elegir') }}"><strong>{{ marca }}</strong></a>
+        {% if menu_admin %}<small class="complejo-admin">{{ current_user.complejo.nombre }}</small>{% endif %}
       </li></ul>
-      {% if current_user.is_authenticated %}
+      {% if menu_admin %}
         <button type="button" class="boton-menu" aria-expanded="false" aria-label="Abrir menú">
             <span></span><span></span><span></span>
         </button>
@@ -62,10 +65,12 @@
           </form>
         </li>
       </ul>      
+      {% elif current_user.is_authenticated %}
+      <ul><li><a href="{{ url_for('auth.panel') }}">Volver al panel</a></li></ul>
       {% endif %}
     </nav>
 
-    {% if request.blueprint == 'reservas' %}
+    {% if pagina_cliente %}
       <p class="complejo-titulo">{{ complejo.nombre }}</p>
     {% endif %}
 

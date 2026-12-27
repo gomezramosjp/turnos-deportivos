@@ -1,8 +1,8 @@
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from flask_login import login_required
 
 from app import db
-from app.models import Complejo
+from app.models import Complejo, CuentaMP
 from app.validaciones import limpiar_telefono
 
 bp = Blueprint("ajustes", __name__, url_prefix="/admin/ajustes")
@@ -50,4 +50,5 @@ def editar():
             db.session.commit()
             flash("Listo, guardamos los ajustes.")
         return redirect(url_for("ajustes.editar"))
-    return render_template("ajustes.html")
+    return render_template("ajustes.html", cuenta=db.session.get(CuentaMP, complejo.id),
+                           se_puede_conectar=bool(current_app.config["MP_APP_ID"]))

@@ -39,8 +39,8 @@ def create_app():
     migrate.init_app(app, db)
     app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
     app.config["MARCA"] = "Turnos Deportivos"   # el nombre de la plataforma: se cambia solo acá
-    app.config["MP_ACCESS_TOKEN"] = os.environ.get("MP_ACCESS_TOKEN", "")
-    app.config["MP_WEBHOOK_SECRET"] = os.environ.get("MP_WEBHOOK_SECRET", "")
+    app.config["MP_APP_ID"] = os.environ.get("MP_APP_ID", "")
+    app.config["MP_CLIENT_SECRET"] = os.environ.get("MP_CLIENT_SECRET", "")
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)
@@ -55,11 +55,12 @@ def create_app():
         return redirect(url_for("reservas.elegir"))
 
     from app import models, pagos  # noqa: F401
-    from app.comandos import crear_admin, crear_complejo
+    from app.comandos import conectar_mp, crear_admin, crear_complejo
     from app.agenda import bp as agenda_bp
     from app.ajustes import bp as ajustes_bp
     from app.auth import bp as auth_bp
     from app.canchas import bp as canchas_bp
+    from app.cuentas_mp import bp as cuentas_mp_bp
     from app.direcciones import registrar_direcciones
     from app.horarios import bp as horarios_bp
     from app.fijos import bp as fijos_bp
@@ -75,6 +76,7 @@ def create_app():
     app.register_blueprint(ajustes_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(canchas_bp)
+    app.register_blueprint(cuentas_mp_bp)
     app.register_blueprint(horarios_bp)
     app.register_blueprint(fijos_bp)
     app.register_blueprint(tipos_bp)
@@ -83,6 +85,7 @@ def create_app():
     login_manager.login_view = "auth.login"
     app.cli.add_command(crear_admin)
     app.cli.add_command(crear_complejo)
+    app.cli.add_command(conectar_mp)
 
     @app.route("/")
     def inicio():

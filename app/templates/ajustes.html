@@ -27,4 +27,24 @@
       <button type="submit">Guardar</button>
     </form>
   </article>
+
+  <article class="angosta">
+    <h2>Mercado Pago</h2>
+    {% if cuenta %}
+      <p>Las señas van a la cuenta <strong>{{ cuenta.nombre }}</strong>.</p>
+      <form method="post" action="{{ url_for('cuentas_mp.desconectar') }}"
+            onsubmit="return confirm('¿Desconectar Mercado Pago? Tus clientes no van a poder señar online.')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="outline secondary">Desconectar</button>
+      </form>
+    {% else %}
+      <p>Conectá tu cuenta para que tus clientes señen online. La plata va directo a vos.</p>
+    {% endif %}
+    {% if se_puede_conectar %}
+      <form method="post" action="{{ url_for('cuentas_mp.conectar') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit"{% if cuenta %} class="outline"{% endif %}>{{ "Conectar otra cuenta" if cuenta else "Conectar Mercado Pago" }}</button>
+      </form>
+    {% endif %}
+  </article>
 {% endblock %}

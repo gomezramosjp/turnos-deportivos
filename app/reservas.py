@@ -1,14 +1,14 @@
 from datetime import date, time, timedelta
 
-from flask import Blueprint, flash, g, render_template, request, redirect, url_for, session
+from flask import Blueprint, current_app, flash, g, render_template, request, redirect, url_for, session
 
 from app import db, limiter
 from app.disponibilidad import horas_disponibles,  libres_por_tipo, cancelar_vencidos
-from app.models import Complejo, Cancha, Turno, EstadoTurno, TipoCancha
+from app.models import Complejo, Cancha, CuentaMP, Turno, EstadoTurno, TipoCancha
 from app.mover import horas_para_mover, leer_fecha, leer_hora, mover_turno, precio_al_mover
 from app.propios import buscar_propio, es_propio
 from app.tiempo import ahora_local, faltan_horas, turno_empezado
-from app.pagos import crear_link_pago, link_vigente
+from app.pagos import crear_link_pago, link_vigente, sdk_del_turno
 from app.validaciones import limpiar_nombre, limpiar_telefono
 from app.pagos import confirmar_pago
 from app.codigos import generar_codigo
@@ -230,10 +230,12 @@ def nuevo():
 @bp.route("/reservar/confirmado/<codigo>")
 def confirmado(codigo):
     turno = db.first_or_404(db.select(Turno).where(Turno.codigo_reserva == codigo))
-    estado_mp = confirmar_pago(turno)
+    # MP agrega payment_id a la dirección cuando el cliente vuelve de pagar
+    estado_mp = confirmar_pago(turno, request.args.get("payment_id", type=int))
     recien_senado = estado_mp == "processed" or request.args.get("ok") == "1"
     cancha = db.session.get(Cancha, turno.cancha_id)
     return render_template("reservas/confirmado.html", turno=turno, cancha=cancha, recien_senado=recien_senado, estado_mp=estado_mp,
+                           cobra_online=db.session.get(CuentaMP, cancha.complejo_id) is not None,
                            movible=puede_mover(turno),
                            horas_mover=Complejo.actual().horas_mover)
 
@@ -298,10 +300,17 @@ def pagar(codigo):
     if turno.estado != EstadoTurno.PENDIENTE_SENA:
         flash("Esta reserva ya no está pendiente de seña.")
         return redirect(url_for("reservas.confirmado", codigo=codigo))
-    link = link_vigente(turno)     # reutiliza la orden sin pagar, si existe
-    if not link:
+    sdk = sdk_del_turno(turno)
+    link = sdk and link_vigente(sdk, turno)   # reutiliza el link sin pagar, si existe
+    if sdk and not link:
         cancha = db.session.get(Cancha, turno.cancha_id)
-        orden_id, link = crear_link_pago(turno, cancha, turno.monto_sena)
-        turno.mp_order_id = orden_id
-        db.session.commit()
+        try:
+            turno.mp_order_id, link = crear_link_pago(sdk, turno, cancha, turno.monto_sena)
+        except RuntimeError:                  # p. ej., el dueño le quitó el permiso a la app
+            current_app.logger.exception("No se pudo crear el link de pago")
+        else:
+            db.session.commit()
+    if not link:
+        flash("No pudimos abrir Mercado Pago. Coordiná la seña con el complejo.")
+        return redirect(url_for("reservas.confirmado", codigo=codigo))
     return redirect(link)

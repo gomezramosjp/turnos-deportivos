@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
 
 from app import db
+from app.cuentas_mp import guardar_cuenta, nombre_de_cuenta
 from app.models import Administrador, Complejo
 
 # Direcciones que ya usa la app: ningún complejo puede tenerlas
@@ -49,3 +50,19 @@ def crear_admin(usuario, slug, password):
     db.session.add(admin)
     db.session.commit()
     click.echo(f"Admin '{usuario}' creado para {complejo.nombre}.")
+
+
+@click.command("conectar-mp")
+@click.argument("slug")
+@click.option("--token", prompt="Access Token", hide_input=True)
+def conectar_mp(slug, token):
+    """Conecta a mano una cuenta de Mercado Pago. Sirve para probar en localhost."""
+    complejo = db.session.scalar(db.select(Complejo).filter_by(slug=slug))
+    if complejo is None:
+        raise click.ClickException(f"No hay ningún complejo con el slug '{slug}'.")
+    nombre = nombre_de_cuenta(token)
+    if not nombre:
+        raise click.ClickException("Mercado Pago no reconoce ese Access Token.")
+    guardar_cuenta(complejo.id, token).nombre = nombre
+    db.session.commit()
+    click.echo(f"{complejo.nombre} cobra en la cuenta {nombre}.")

@@ -27,7 +27,7 @@
   </p>
 
   {% if estado == 'PENDIENTE_SENA' %}
-    {% if estado_mp in ('processing', 'action_required') %}
+    {% if estado_mp == 'processing' %}
     <p class="aviso procesando">Tu pago se está procesando. Esta página se actualiza sola cuando se acredite.</p>
     {% elif turno.mp_order_id %}
     <p class="aviso">No recibimos tu pago. Podés intentar de nuevo.</p>
@@ -35,7 +35,7 @@
    
     <p class="monto">Seña <strong>{{ turno.monto_sena | pesos }}</strong></p>
 
-    {% if estado_mp not in ('processing', 'action_required') and config.MP_ACCESS_TOKEN %}
+    {% if estado_mp != 'processing' and cobra_online %}
         <a class="boton-mp" href="{{ url_for('reservas.pagar', codigo=turno.codigo_reserva) }}">
             <img src="{{ url_for('static', filename='img/mercadopago.svg') }}" alt="Pagar con Mercado Pago">
         </a>
@@ -49,6 +49,9 @@
            href="https://wa.me/{{ complejo.whatsapp }}?text={{ mensaje | urlencode }}">Coordinalo por WhatsApp</a><br>
         <small>Se confirma cuando el complejo te responda.</small>
       </p>
+    {% endif %}
+    {% if not cobra_online and not complejo.whatsapp %}
+      <p>Comunicate con el complejo para pagar la seña.</p>
     {% endif %}
     <details class="corregir">
       <summary>¿Te equivocaste en tus datos?</summary>
