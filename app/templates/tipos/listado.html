@@ -11,19 +11,22 @@
   <div class="overflow-auto">
  <table class="striped tabla-movil">
     <thead>
-      <tr><th>Tipo</th><th>Precio</th><th>Con luz</th><th>Seña</th><th></th></tr>
+      <tr><th>Tipo</th><th>Sin luz</th><th>Con luz</th><th>Seña</th><th></th></tr>
     </thead>
     <tbody>
     {% for t in tipos %}
       <tr>
         <td><strong>{{ t.nombre }}</strong></td>
-        <td data-label="Precio">{{ t.precio_hora | pesos }}</td>
-        <td><td data-label="Con luz">
-            {% if t.hora_luz is not none %}
-                {{ t.precio_luz | pesos }} desde las {{ t.hora_luz }} h
-            {% else %}
-                Mismo precio
-            {% endif %}</td>         
+        <td data-label="Sin luz">{{ t.precio_hora | pesos }}<br>
+          <small>{% if t.hora_luz is not none %}hasta las {{ t.hora_luz }} h{% else %}todo el día{% endif %}</small>
+        </td>
+        <td data-label="Con luz">
+          {% if t.hora_luz is not none %}
+            {{ t.precio_luz | pesos }}<br>
+            <small>desde las {{ t.hora_luz }} h</small>
+          {% else %}
+            Mismo precio
+          {% endif %}
         </td>
         <td data-label="Seña">{{ t.monto_sena | pesos }}</td>
         <td>
