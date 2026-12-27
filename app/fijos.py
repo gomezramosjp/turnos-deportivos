@@ -8,6 +8,7 @@ from app.disponibilidad import dias_fijos, generar_fijos, lunes_de
 from app.horarios import DIAS
 from app.models import Cancha, EstadoTurno, HorarioAtencion, TipoCancha, Turno, TurnoFijo
 from app.mover import mover_turno_fijo
+from app.propios import buscar_propio, propio_o_404, propios
 from app.tiempo import ahora_local, turno_empezado
 from app.validaciones import limpiar_nombre, limpiar_telefono
 
@@ -18,7 +19,7 @@ bp = Blueprint("fijos", __name__, url_prefix="/admin/fijos")
 @login_required
 def listar():
     fijos = db.session.scalars(
-        db.select(TurnoFijo).where(TurnoFijo.activo)
+        propios(TurnoFijo).where(TurnoFijo.activo)
         .order_by(TurnoFijo.dia_semana, TurnoFijo.hora_inicio)
     ).all()
     return render_template("fijos/listado.html", fijos=fijos, dias=DIAS)
@@ -26,7 +27,7 @@ def listar():
 
 def leer_fijo(form):
     """Datos del form listos para un TurnoFijo, o None (y deja el mensaje de error)."""
-    tipo = db.session.get(TipoCancha, form.get("tipo_id", type=int) or 0)
+    tipo = buscar_propio(TipoCancha, form.get("tipo_id", type=int))
     dia = form.get("dia_semana", type=int)
     hora = form.get("hora", type=int)
     nombre = limpiar_nombre(form.get("nombre", ""))
@@ -42,7 +43,7 @@ def leer_fijo(form):
         flash("Revisá tipo de cancha, día, hora y fechas.")
         return None
     horario = db.session.scalar(
-        db.select(HorarioAtencion).where(HorarioAtencion.dia_semana == dia)
+        propios(HorarioAtencion).where(HorarioAtencion.dia_semana == dia)
     )
     if horario is None or not horario.hora_apertura <= hora < horario.hora_cierre:
         flash(f"El {DIAS[dia]} a las {hora} el complejo está cerrado.")
@@ -67,7 +68,7 @@ def tipos_para_elegir(fijo=None):
     if fijo:
         opciones = opciones | (TipoCancha.id == fijo.tipo_id)
     return db.session.scalars(
-        db.select(TipoCancha).where(opciones).order_by(TipoCancha.nombre)
+        propios(TipoCancha).where(opciones).order_by(TipoCancha.nombre)
     ).all()
 
 
@@ -156,7 +157,7 @@ def nuevo():
 @bp.route("/<int:fijo_id>/editar", methods=["GET", "POST"])
 @login_required
 def editar(fijo_id):
-    fijo = db.get_or_404(TurnoFijo, fijo_id)
+    fijo = propio_o_404(TurnoFijo, fijo_id)
     if not fijo.activo:
         flash("Ese fijo ya está dado de baja.")
         return redirect(url_for("fijos.listar"))
@@ -193,7 +194,7 @@ def editar(fijo_id):
 @login_required
 def baja(fijo_id):
     """Da de baja el turno fijo y libera los turnos sin pagar."""
-    fijo = db.get_or_404(TurnoFijo, fijo_id)
+    fijo = propio_o_404(TurnoFijo, fijo_id)
     ahora = ahora_local()
     fijo.activo = False
     fijo.hasta = ahora.date()

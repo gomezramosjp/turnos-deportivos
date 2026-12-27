@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.models import Complejo, TipoCancha
+from app.propios import propio_o_404, propios
 
 bp = Blueprint("tipos", __name__, url_prefix="/admin/tipos")
 
@@ -43,7 +44,7 @@ def leer_form():
 @bp.route("/")
 @login_required
 def listar():
-    tipos = db.session.scalars(db.select(TipoCancha).order_by(TipoCancha.nombre)).all()
+    tipos = db.session.scalars(propios(TipoCancha).order_by(TipoCancha.nombre)).all()
     return render_template("tipos/listado.html", tipos=tipos)
 
 
@@ -70,7 +71,7 @@ def nuevo():
 @bp.route("/<int:id>/editar", methods=["GET", "POST"])
 @login_required
 def editar(id):
-    tipo = db.get_or_404(TipoCancha, id)
+    tipo = propio_o_404(TipoCancha, id)
     if request.method == "POST":
         datos, error = leer_form()
         if error:

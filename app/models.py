@@ -3,7 +3,7 @@ from app import db, login_manager
 from app.tiempo import ZONA_HORARIA
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
-from flask_login import UserMixin
+from flask_login import UserMixin, current_user
 from typing import Optional
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, SmallInteger, String, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -29,7 +29,9 @@ class Complejo(db.Model):
 
     @classmethod
     def actual(cls):
-        """El complejo con el que se trabaja. Por ahora es siempre el primero."""
+        """El complejo con el que se trabaja: el del admin que inició sesión o, si no, el primero."""
+        if current_user and current_user.is_authenticated:
+            return current_user.complejo
         return db.session.scalars(db.select(cls).order_by(cls.id).limit(1)).one()
 
 
@@ -95,6 +97,7 @@ class Administrador(UserMixin, db.Model):
     complejo_id: Mapped[int] = mapped_column(ForeignKey("complejos.id"))
     usuario: Mapped[str] = mapped_column(String(50),unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    complejo: Mapped["Complejo"] = relationship()
     __table_args__ = (
         CheckConstraint("usuario <> ''", name="ck_administrador_usuario_no_vacio"),
     )

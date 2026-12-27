@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, abort, flash, redirect, request, u
 from flask_login import login_required
 from app import db
 from app.models import Complejo, HorarioAtencion, Turno, EstadoTurno
+from app.propios import propios
 from app.tiempo import ahora_local
 
 bp = Blueprint("horarios", __name__, url_prefix="/admin/horarios")
@@ -11,7 +12,7 @@ DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Doming
 @bp.route("/")
 @login_required
 def listar():
-    horarios = db.session.scalars(db.select(HorarioAtencion)).all()
+    horarios = db.session.scalars(propios(HorarioAtencion)).all()
     por_dia = {h.dia_semana: h for h in horarios}
     return render_template("horarios/listado.html", dias=DIAS, por_dia=por_dia)
 
@@ -21,7 +22,7 @@ def editar(dia):
     if not 0 <= dia <= 6:
         abort(404)
     horario = db.session.scalar(
-        db.select(HorarioAtencion).filter_by(dia_semana=dia)
+        propios(HorarioAtencion).filter_by(dia_semana=dia)
     )
     if request.method == "POST":
         try:
@@ -50,7 +51,7 @@ def cerrar(dia):
         abort(404)
     hoy = ahora_local().date()
     futuros = db.session.scalars(
-        db.select(Turno).where(
+        propios(Turno).where(
             Turno.fecha >= hoy,
             Turno.estado != EstadoTurno.CANCELADO,
         )
@@ -61,7 +62,7 @@ def cerrar(dia):
               "turno(s) reservado(s). Cancelalos desde la agenda primero.")
         return redirect(url_for("horarios.listar"))
     horario = db.session.scalar(
-        db.select(HorarioAtencion).filter_by(dia_semana=dia)
+        propios(HorarioAtencion).filter_by(dia_semana=dia)
     )
     if horario is not None:
         db.session.delete(horario)

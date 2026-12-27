@@ -3,6 +3,7 @@ from app import db
 from app.models import Cancha, Complejo, TipoCancha
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from sqlalchemy.exc import IntegrityError
+from app.propios import buscar_propio, es_propio, propio_o_404, propios
 from app.validaciones import limpiar_nombre_cancha, orden_natural
  
 bp = Blueprint("canchas", __name__, url_prefix="/admin/canchas")
@@ -13,19 +14,20 @@ def leer_form():
     tipo_id = request.form.get("tipo_id", type=int)
     if not nombre:
         return nombre, tipo_id, "El nombre es obligatorio."
-    if tipo_id is None or db.session.get(TipoCancha, tipo_id) is None:
+    if buscar_propio(TipoCancha, tipo_id) is None:
         return nombre, tipo_id, "Elegí un tipo de cancha."
     return nombre, tipo_id, None
  
  
 def tipos():
     """Tipos para el select del form."""
-    return db.session.scalars(db.select(TipoCancha).order_by(TipoCancha.nombre)).all()
+    return db.session.scalars(propios(TipoCancha).order_by(TipoCancha.nombre)).all()
  
  
 def nombre_sugerido():
     """'Cancha N' con el primer número que no esté usado."""
-    usados = {nombre.lower() for nombre in db.session.scalars(db.select(Cancha.nombre))}
+    usados = {nombre.lower() for nombre in db.session.scalars(
+        db.select(Cancha.nombre).where(es_propio(Cancha)))}
     n = 1
     while f"cancha {n}" in usados:
         n += 1
@@ -35,7 +37,7 @@ def nombre_sugerido():
 @bp.route("/")
 @login_required
 def listar():
-    canchas = db.session.scalars(db.select(Cancha)).all()
+    canchas = db.session.scalars(propios(Cancha)).all()
     # Tipos con alguna cancha, aunque esté inactiva
     tipos_usados = sorted({c.tipo for c in canchas}, key=lambda t: orden_natural(t.nombre))
  
@@ -72,7 +74,7 @@ def nueva():
 @bp.route("/<int:id>/editar", methods=["GET", "POST"])
 @login_required
 def editar(id):
-    cancha = db.get_or_404(Cancha, id)
+    cancha = propio_o_404(Cancha, id)
     if request.method == "POST":
         nombre, tipo_id, error = leer_form()
         if error:
@@ -93,7 +95,7 @@ def editar(id):
 @bp.route("/<int:id>/cambiar-estado", methods=["POST"])
 @login_required
 def cambiar_estado(id):
-    cancha = db.get_or_404(Cancha, id)
+    cancha = propio_o_404(Cancha, id)
     cancha.activa = not cancha.activa
     db.session.commit()
     if cancha.activa:

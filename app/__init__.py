@@ -54,7 +54,7 @@ def create_app():
         return redirect(url_for("reservas.elegir"))
 
     from app import models, pagos  # noqa: F401
-    from app.comandos import crear_admin
+    from app.comandos import crear_admin, crear_complejo
     from app.agenda import bp as agenda_bp
     from app.ajustes import bp as ajustes_bp
     from app.auth import bp as auth_bp
@@ -79,6 +79,7 @@ def create_app():
     app.register_blueprint(reservas_bp)
     login_manager.login_view = "auth.login"
     app.cli.add_command(crear_admin)
+    app.cli.add_command(crear_complejo)
 
     @app.route("/")
     def inicio():

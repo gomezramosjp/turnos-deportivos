@@ -2,12 +2,13 @@ from datetime import date, timedelta
  
 from flask import Blueprint, render_template, request
 from flask_login import login_required
-from sqlalchemy import func, true
+from sqlalchemy import func
  
 from app import db
 from app.disponibilidad import cancelar_vencidos
 from app.horarios import DIAS
 from app.models import Cancha, EstadoTurno, HorarioAtencion, TipoCancha, Turno
+from app.propios import es_propio, propios
 from app.tiempo import ahora_local
 from app.validaciones import orden_natural
  
@@ -48,12 +49,12 @@ def ver():
     desde = leer_mes(request.args.get("mes"))
     hasta = mes_siguiente(desde)
     veces = dias_del_mes(desde, hasta)
-    horarios = {h.dia_semana: h for h in db.session.scalars(db.select(HorarioAtencion))}
+    horarios = {h.dia_semana: h for h in db.session.scalars(propios(HorarioAtencion))}
  
     # Tipos con alguna cancha activa. tipo = None: todos
     tipos = db.session.scalars(
         db.select(TipoCancha)
-        .where(TipoCancha.id.in_(db.select(Cancha.tipo_id).where(Cancha.activa)))
+        .where(es_propio(TipoCancha), TipoCancha.id.in_(db.select(Cancha.tipo_id).where(Cancha.activa)))
         .order_by(TipoCancha.nombre)).all()
     tipo_id = request.args.get("tipo_id", type=int)
     tipo = next((t for t in tipos if t.id == tipo_id), None)
@@ -65,7 +66,8 @@ def ver():
         de_tipo = Turno.cancha_id.in_(db.select(Cancha.id).where(Cancha.tipo_id == tipo.id))
         cancha_de_tipo = Cancha.tipo_id == tipo.id
     else:
-        de_tipo = cancha_de_tipo = true()   # sin filtro
+        de_tipo = es_propio(Turno)          # todo el complejo
+        cancha_de_tipo = es_propio(Cancha)
  
     # 1) Ingresos por turnos del mes (incluye los cancelados después de pagar)
     cobrado = db.session.scalar(

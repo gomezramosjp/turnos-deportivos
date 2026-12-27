@@ -6,6 +6,7 @@ from app import db, limiter
 from app.disponibilidad import horas_disponibles,  libres_por_tipo, cancelar_vencidos
 from app.models import Complejo, Cancha, Turno, EstadoTurno, TipoCancha
 from app.mover import horas_para_mover, leer_fecha, leer_hora, mover_turno, precio_al_mover
+from app.propios import buscar_propio, es_propio
 from app.tiempo import ahora_local, faltan_horas, turno_empezado
 from app.pagos import crear_link_pago, link_vigente
 from app.validaciones import limpiar_nombre, limpiar_telefono
@@ -55,9 +56,10 @@ def cancelar():
 
 
 def pendientes_de(telefono):
-    """Cuántos turnos sin señar tiene ese teléfono."""
+    """Cuántos turnos sin señar tiene ese teléfono en este complejo."""
     return db.session.scalar(
         db.select(db.func.count()).select_from(Turno).where(
+            es_propio(Turno),
             Turno.telefono_cliente == telefono,
             Turno.estado == EstadoTurno.PENDIENTE_SENA,
         )
@@ -92,7 +94,7 @@ def turnos_recordados():
 def elegir():
     tipos = db.session.scalars(
         db.select(TipoCancha)
-        .where(TipoCancha.id.in_(db.select(Cancha.tipo_id).where(Cancha.activa)))
+        .where(es_propio(TipoCancha), TipoCancha.id.in_(db.select(Cancha.tipo_id).where(Cancha.activa)))
         .order_by(TipoCancha.nombre)
     ).all()
     hoy = ahora_local().date()
@@ -127,7 +129,7 @@ def leer_pedido(datos):
     except ValueError:
         return None
     tipo_id = datos.get("tipo_id", type=int)
-    tipo = db.session.get(TipoCancha, tipo_id) if tipo_id else None
+    tipo = buscar_propio(TipoCancha, tipo_id)
     if tipo is None:
         return None
     canchas_libres = libres_por_tipo(tipo.id, fecha).get(hora)

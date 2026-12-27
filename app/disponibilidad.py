@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from app import db
 from app.codigos import generar_codigo
 from app.models import Complejo, EstadoTurno, HorarioAtencion, Turno, TurnoFijo, Cancha
+from app.propios import propios
 from app.tiempo import ahora_local, turno_empezado
 
 
@@ -26,7 +27,10 @@ def horas_disponibles(cancha_id, fecha, ahora=None):
     cancelar_vencidos(ahora)
 
     horario = db.session.scalar(
-        select(HorarioAtencion).where(HorarioAtencion.dia_semana == fecha.weekday())
+        select(HorarioAtencion).where(
+            HorarioAtencion.dia_semana == fecha.weekday(),
+            HorarioAtencion.complejo_id == db.session.get(Cancha, cancha_id).complejo_id,
+        )
     )
     if horario is None:
         return []  # el complejo está cerrado
@@ -79,14 +83,14 @@ def libres_por_tipo(tipo_id, fecha, ahora=None):
 
 
 def generar_fijos(ahora=None, fecha=None):
-    """Crea los turnos de los fijos: los de esa fecha o, sin fecha, los de los próximos días."""
+    """Crea los turnos de los fijos del complejo: los de esa fecha o, sin fecha, los de los próximos días."""
     if ahora is None:
         ahora = ahora_local()
     if fecha:
         fechas = [fecha]
     else:
         fechas = [ahora.date() + timedelta(days=dias) for dias in range(dias_fijos())]
-    fijos = db.session.scalars(select(TurnoFijo).where(TurnoFijo.activo)).all()
+    fijos = db.session.scalars(propios(TurnoFijo).where(TurnoFijo.activo)).all()
     for fecha in fechas:
         for fijo in fijos:
             if not fijo.toca_el(fecha) or turno_empezado(fecha, fijo.hora_inicio, ahora):

@@ -7,6 +7,7 @@ from app import db
 from app.disponibilidad import cancelar_vencidos, generar_fijos
 from app.mover import horas_para_mover, leer_fecha, leer_hora, mover_turno, precio_al_mover
 from app.models import Cancha, EstadoTurno, HorarioAtencion, TipoCancha, Turno
+from app.propios import buscar_propio, es_propio, propio_o_404, propios
 from app.tiempo import ahora_local
 from sqlalchemy.exc import IntegrityError
 from app.codigos import generar_codigo
@@ -39,7 +40,7 @@ def ver():
 
     tipos = db.session.scalars(
         db.select(TipoCancha)
-        .where(TipoCancha.id.in_(db.select(Cancha.tipo_id).where(visible)))
+        .where(es_propio(TipoCancha), TipoCancha.id.in_(db.select(Cancha.tipo_id).where(visible)))
         .order_by(TipoCancha.nombre)
     ).all()
     # Tipo pedido o, si no existe, el primero
@@ -53,7 +54,7 @@ def ver():
         ).all()
         canchas = sorted(canchas, key=lambda c: orden_natural(c.nombre))
     horario = db.session.scalar(
-        db.select(HorarioAtencion).where(HorarioAtencion.dia_semana == fecha.weekday())
+        propios(HorarioAtencion).where(HorarioAtencion.dia_semana == fecha.weekday())
     )
     horas = []
     if horario:
@@ -88,7 +89,7 @@ TRANSICIONES = {
 @bp.route("/turno/<int:turno_id>/estado", methods=["POST"])
 @login_required
 def cambiar_estado(turno_id):
-    turno = db.get_or_404(Turno, turno_id)
+    turno = propio_o_404(Turno, turno_id)
     try:
         nuevo = EstadoTurno[request.form.get("estado", "")]
     except KeyError:
@@ -112,7 +113,7 @@ def cambiar_estado(turno_id):
 @bp.route("/turno/<int:turno_id>/pago", methods=["POST"])
 @login_required
 def registrar_pago(turno_id):
-    turno = db.get_or_404(Turno, turno_id)
+    turno = propio_o_404(Turno, turno_id)
     monto = request.form.get("monto", type=int)
     if turno.estado == EstadoTurno.CANCELADO or monto is None or not 0 < monto <= turno.resta:
         flash("Monto inválido.")
@@ -126,7 +127,7 @@ def registrar_pago(turno_id):
 @login_required
 def mover(turno_id):
     """El admin pasa el turno a otro horario, hasta el mismo día del turno."""
-    turno = db.get_or_404(Turno, turno_id)
+    turno = propio_o_404(Turno, turno_id)
     if turno.estado == EstadoTurno.CANCELADO or turno.fecha < ahora_local().date():
         flash("Ese turno está cancelado o ya pasó: no se puede mover.")
         return volver_a_agenda(turno.fecha, turno.cancha_id)
@@ -153,7 +154,7 @@ def buscar():
         return redirect(url_for("agenda.ver"))
  
     # Un código de reserva abre directamente el turno
-    turno = db.session.scalar(db.select(Turno).where(Turno.codigo_reserva == q.upper()))
+    turno = db.session.scalar(propios(Turno).where(Turno.codigo_reserva == q.upper()))
     if turno:
         return volver_a_agenda(turno.fecha, turno.cancha_id, abrir=turno.id)
  
@@ -163,7 +164,7 @@ def buscar():
     if digitos:
         filtro = db.or_(filtro, Turno.telefono_cliente.contains(digitos))
     turnos = db.session.scalars(
-        db.select(Turno)
+        propios(Turno)
         .where(filtro, Turno.fecha >= ahora_local().date(), Turno.estado != EstadoTurno.CANCELADO)
         .order_by(Turno.fecha, Turno.hora_inicio)
         .limit(20)
@@ -171,14 +172,14 @@ def buscar():
     if len(turnos) == 1:   # único resultado: abre directamente el turno
         t = turnos[0]
         return volver_a_agenda(t.fecha, t.cancha_id, abrir=t.id)
-    canchas = {c.id: c.nombre for c in db.session.scalars(db.select(Cancha))}
+    canchas = {c.id: c.nombre for c in db.session.scalars(propios(Cancha))}
     return render_template("agenda/buscar.html", q=q, turnos=turnos, canchas=canchas)
  
 @bp.route("/nuevo", methods=["POST"])
 @login_required
 def nuevo_turno():
     """Carga manual del admin: el turno se crea Confirmado (no vence)."""
-    cancha = db.session.get(Cancha, request.form.get("cancha_id", type=int) or 0)
+    cancha = buscar_propio(Cancha, request.form.get("cancha_id", type=int))
     try:
         fecha = date.fromisoformat(request.form.get("fecha", ""))
         hora = time.fromisoformat(request.form.get("hora", ""))
