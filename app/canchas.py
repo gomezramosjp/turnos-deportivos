@@ -67,7 +67,7 @@ def nueva():
                 db.session.rollback()
                 flash("Ya existe una cancha con ese nombre.")
             else:
-                flash("Cancha creada.")
+                flash("Cancha creada.", "ok")
                 return redirect(url_for("canchas.listar"))
     return render_template("canchas/form.html", tipos=tipos(), sugerido=nombre_sugerido())
  
@@ -88,7 +88,7 @@ def editar(id):
                 db.session.rollback()
                 flash("Ya existe una cancha con ese nombre.")
             else:
-                flash("Cancha actualizada.")
+                flash("Cancha actualizada.", "ok")
                 return redirect(url_for("canchas.listar"))
     return render_template("canchas/form.html", cancha=cancha, tipos=tipos())
  
@@ -99,8 +99,8 @@ def cambiar_estado(id):
     cancha.activa = not cancha.activa
     db.session.commit()
     if cancha.activa:
-        flash(f"{cancha.nombre} reactivada.")
+        flash(f"{cancha.nombre} reactivada.", "ok")
     else:
-        flash(f"{cancha.nombre} dada de baja.")
+        flash(f"{cancha.nombre} dada de baja.", "ok")
     # Conserva el filtro por tipo
     return redirect(url_for("canchas.listar", tipo_id=request.args.get("tipo_id", type=int)))

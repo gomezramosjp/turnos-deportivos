@@ -74,8 +74,8 @@
       <p class="complejo-titulo">{{ complejo.nombre }}</p>
     {% endif %}
 
-    {% for mensaje in get_flashed_messages() %}
-      <p class="aviso">{{ mensaje }}</p>
+    {% for tipo, mensaje in get_flashed_messages(with_categories=true) %}
+      <p class="aviso{% if tipo == 'ok' %} ok{% endif %}">{{ mensaje }}</p>
     {% endfor %}
 
     {% block contenido %}{% endblock %}

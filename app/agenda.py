@@ -136,7 +136,7 @@ def mover(turno_id):
     if request.method == "POST":
         hora = leer_hora(request.form.get("hora", ""))
         if hora and mover_turno(turno, fecha, hora):
-            flash(f"Turno movido al {fecha:%d/%m} a las {hora:%H:%M}.")
+            flash(f"Turno movido al {fecha:%d/%m} a las {hora:%H:%M}.", "ok")
             return volver_a_agenda(turno.fecha, turno.cancha_id, abrir=turno.id)
         flash("Ese horario no está disponible. Elegí otro.")
         return redirect(url_for("agenda.mover", turno_id=turno.id, fecha=fecha))

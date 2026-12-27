@@ -148,7 +148,7 @@ def nuevo():
             db.session.commit()
             generar_fijos()
             avisar_salteadas(fijo)
-            flash(f"Fijo de {fijo.nombre_cliente} guardado.")
+            flash(f"Fijo de {fijo.nombre_cliente} guardado.", "ok")
             return redirect(url_for("fijos.listar"))
     return render_template("fijos/form.html", tipos=tipos_para_elegir(), dias=DIAS,
                            valores=request.form or {"desde": ahora_local().date().isoformat()})
@@ -210,5 +210,5 @@ def baja(fijo_id):
             turno.motivo_cancelacion = "admin"
     db.session.commit()
     flash(f"Fijo de {fijo.nombre_cliente} dado de baja. "
-          "Si alguna semana ya estaba señada o pagada, cancelala desde la agenda.")
+          "Si alguna semana ya estaba señada o pagada, cancelala desde la agenda.", "ok")
     return redirect(url_for("fijos.listar"))

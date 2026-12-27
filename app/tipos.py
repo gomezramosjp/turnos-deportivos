@@ -63,7 +63,7 @@ def nuevo():
                 db.session.rollback()
                 flash("Ya existe un tipo con ese nombre.")
             else:
-                flash("Tipo creado.")
+                flash("Tipo creado.", "ok")
                 return redirect(url_for("tipos.listar"))
     return render_template("tipos/form.html")
 
@@ -85,6 +85,6 @@ def editar(id):
                 db.session.rollback()
                 flash("Ya existe un tipo con ese nombre.")
             else:
-                flash("Precios actualizados.")
+                flash("Precios actualizados.", "ok")
                 return redirect(url_for("tipos.listar"))
     return render_template("tipos/form.html", tipo=tipo)

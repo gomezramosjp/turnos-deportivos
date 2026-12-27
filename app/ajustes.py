@@ -48,7 +48,7 @@ def editar():
             for campo, valor in datos.items():
                 setattr(complejo, campo, valor)
             db.session.commit()
-            flash("Listo, guardamos los ajustes.")
+            flash("Listo, guardamos los ajustes.", "ok")
         return redirect(url_for("ajustes.editar"))
     return render_template("ajustes.html", cuenta=db.session.get(CuentaMP, complejo.id),
                            se_puede_conectar=bool(current_app.config["MP_APP_ID"]))

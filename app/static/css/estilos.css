@@ -104,6 +104,11 @@ nav strong {
   border-radius: var(--pico-border-radius);
 }
 
+.aviso.ok {
+  background: #e9f5e4;
+  border-left-color: #398712;
+}
+
 .angosta {
   max-width: 420px;
   margin: 3rem auto;

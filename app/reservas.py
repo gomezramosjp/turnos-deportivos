@@ -58,7 +58,7 @@ def cancelar():
             turno.cancelado_en = ahora_local()
             turno.motivo_cancelacion = "cliente"
             db.session.commit()
-            flash("Listo, tu reserva quedó cancelada.")
+            flash("Listo, tu reserva quedó cancelada.", "ok")
         else:
             flash("Tu turno ya está señado o pagado: para cancelarlo comunicate con el complejo.")
         return redirect(url_for("reservas.cancelar", codigo=codigo))
@@ -187,7 +187,7 @@ def nuevo():
         if datos and previo.estado == EstadoTurno.PENDIENTE_SENA:
             previo.nombre_cliente, previo.telefono_cliente = datos
             db.session.commit()
-            flash("Ya tenías este turno apartado: actualizamos tus datos.")
+            flash("Ya tenías este turno apartado: actualizamos tus datos.", "ok")
         elif request.method == "GET":
             flash("Ya tenés este turno apartado. Si te equivocaste en algún dato, corregilo acá abajo.")
         return redirect(url_for("reservas.confirmado", codigo=previo.codigo_reserva))
@@ -263,7 +263,7 @@ def mover(codigo):
     if request.method == "POST":
         hora = leer_hora(request.form.get("hora", ""))
         if hora and mover_turno(turno, fecha, hora, por_cliente=True):
-            flash("¡Listo! Movimos tu turno y tu seña sigue valiendo.")
+            flash("¡Listo! Movimos tu turno y tu seña sigue valiendo.", "ok")
             return redirect(url_for("reservas.confirmado", codigo=codigo))
         flash("Ese horario no está disponible. Elegí otro.")
         return redirect(url_for("reservas.mover", codigo=codigo, fecha=fecha))
@@ -282,7 +282,7 @@ def corregir(codigo):
         if datos:
             turno.nombre_cliente, turno.telefono_cliente = datos
             db.session.commit()
-            flash("Listo, corregimos tus datos.")
+            flash("Listo, corregimos tus datos.", "ok")
     return redirect(url_for("reservas.confirmado", codigo=codigo))
 
 @bp.route("/reservar/estado/<codigo>")

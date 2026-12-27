@@ -52,7 +52,7 @@ def cambiar_password():
         else:
             current_user.password_hash = generate_password_hash(nueva)
             db.session.commit()
-            flash("Listo, cambiaste tu contraseña.")
+            flash("Listo, cambiaste tu contraseña.", "ok")
             return redirect(url_for("auth.panel"))
     return render_template("password.html")
 

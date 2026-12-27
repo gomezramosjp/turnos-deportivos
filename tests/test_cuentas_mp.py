@@ -134,3 +134,10 @@ def test_conectar_a_mano(app, mp, complejo):
     assert "ana@mp.com" in consola.invoke(conectar_mp, ["complejo-demo"], input="APP_USR-1\n").output
     assert token_de(complejo.id) == "APP_USR-1"
     assert consola.invoke(conectar_mp, ["complejo-demo", "--token", "malo"]).exit_code == 1
+
+
+def test_el_aviso_es_verde_solo_si_salio_bien(cliente, mp, ana):
+    state = ir_a_mp(cliente)["state"]
+    vuelta = f"/admin/mercadopago/volver?code=C1&state={state}"
+    assert '<p class="aviso ok">¡Listo!' in cliente.get(vuelta, follow_redirects=True).text
+    assert '<p class="aviso">La conexión venció' in cliente.get(vuelta, follow_redirects=True).text

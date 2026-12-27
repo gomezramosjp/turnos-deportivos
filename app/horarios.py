@@ -40,7 +40,7 @@ def editar(dia):
                 horario.hora_apertura = apertura
                 horario.hora_cierre = cierre
                 db.session.commit()
-                flash(f"Horario del {DIAS[dia]} guardado.")
+                flash(f"Horario del {DIAS[dia]} guardado.", "ok")
                 return redirect(url_for("horarios.listar"))
     return render_template("horarios/form.html", nombre=DIAS[dia], horario=horario)
 
@@ -67,5 +67,5 @@ def cerrar(dia):
     if horario is not None:
         db.session.delete(horario)
         db.session.commit()
-    flash(f"El {DIAS[dia]} queda cerrado.")
+    flash(f"El {DIAS[dia]} queda cerrado.", "ok")
     return redirect(url_for("horarios.listar"))

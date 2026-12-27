@@ -44,6 +44,9 @@
       <form method="post" action="{{ url_for('cuentas_mp.conectar') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit"{% if cuenta %} class="outline"{% endif %}>{{ "Conectar otra cuenta" if cuenta else "Conectar Mercado Pago" }}</button>
+        {% if cuenta %}
+          <small>Reemplaza a la cuenta actual. Si alguien está pagando una seña justo ahora, puede que tengas que marcarla a mano en la agenda.</small>
+        {% endif %}
       </form>
     {% endif %}
   </article>

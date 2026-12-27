@@ -142,7 +142,7 @@ def volver():
                             datos.get("refresh_token"), datos.get("expires_in"))
     cuenta.nombre = nombre_de_cuenta(datos["access_token"])
     db.session.commit()
-    flash("¡Listo! Las señas van a tu cuenta de Mercado Pago.")
+    flash("¡Listo! Las señas van a tu cuenta de Mercado Pago.", "ok")
     return redirect(url_for("ajustes.editar"))
 
 
@@ -153,5 +153,5 @@ def desconectar():
     if cuenta:
         db.session.delete(cuenta)
         db.session.commit()
-    flash("Desconectaste Mercado Pago. Tus clientes ya no pueden señar online.")
+    flash("Desconectaste Mercado Pago. Tus clientes ya no pueden señar online.", "ok")
     return redirect(url_for("ajustes.editar"))
