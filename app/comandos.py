@@ -1,7 +1,7 @@
 import click
 from werkzeug.security import generate_password_hash
 from app import db
-from app.models import Administrador
+from app.models import Administrador, Complejo
 
 @click.command("crear-admin")
 @click.argument("usuario")
@@ -12,7 +12,8 @@ def crear_admin(usuario, password):
     if existe:
         click.echo(f"Ya existe el admin '{usuario}'.")
         return
-    admin = Administrador(usuario=usuario, password_hash=generate_password_hash(password))
+    admin = Administrador(usuario=usuario, password_hash=generate_password_hash(password),
+                          complejo_id=Complejo.actual().id)
     db.session.add(admin)
     db.session.commit()
     click.echo(f"Admin '{usuario}' creado.")

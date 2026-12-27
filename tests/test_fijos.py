@@ -40,8 +40,8 @@ def test_un_fijo_cancelado_no_vuelve_a_aparecer(fijo):
     assert turnos[0].estado == EstadoTurno.CANCELADO
 
 
-def test_la_agenda_crea_los_fijos_de_un_dia_lejano(cliente, fijo, manana):
-    admin = Administrador(usuario="admin", password_hash="x")
+def test_la_agenda_crea_los_fijos_de_un_dia_lejano(cliente, fijo, manana, complejo):
+    admin = Administrador(usuario="admin", password_hash="x", complejo_id=complejo.id)
     db.session.add(admin)
     db.session.commit()
     with cliente.session_transaction() as sesion:

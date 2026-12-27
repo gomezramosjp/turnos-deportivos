@@ -13,15 +13,15 @@
         <small>Los clientes lo usan para coordinar el pago en efectivo. Vacío, no se muestra.</small>
       </label>
       <label>Días para adelante que se puede reservar
-        <input type="number" name="dias_reserva" value="{{ ajustes.dias_reserva }}" min="1" max="14" required>
+        <input type="number" name="dias_reserva" value="{{ complejo.dias_reserva }}" min="1" max="14" required>
         <small>Contando hoy.</small>
       </label>
       <label>Minutos para pagar la seña
-        <input type="number" name="plazo_sena" value="{{ ajustes.plazo_sena }}" min="5" max="1440" required>
+        <input type="number" name="plazo_sena" value="{{ complejo.plazo_sena }}" min="5" max="1440" required>
         <small>Si no paga a tiempo, el horario se libera. Vale para las reservas nuevas.</small>
       </label>
       <label>Horas antes para mover un turno
-        <input type="number" name="horas_mover" value="{{ ajustes.horas_mover }}" min="0" max="72" required>
+        <input type="number" name="horas_mover" value="{{ complejo.horas_mover }}" min="0" max="72" required>
         <small>Hasta cuándo puede cambiarlo el cliente. Con 0, hasta que empiece. Vale para todos los turnos.</small>
       </label>
       <button type="submit">Guardar</button>

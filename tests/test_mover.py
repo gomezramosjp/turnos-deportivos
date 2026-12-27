@@ -109,8 +109,8 @@ def test_mover_desde_la_agenda_pide_login(cliente, tipo, manana):
 
 
 @pytest.mark.parametrize("dias, se_mueve", [(-1, False), (0, True)])
-def test_el_admin_mueve_hasta_el_mismo_dia(cliente, tipo, manana, dias, se_mueve):
-    admin = Administrador(usuario="admin", password_hash="x")
+def test_el_admin_mueve_hasta_el_mismo_dia(cliente, complejo, tipo, manana, dias, se_mueve):
+    admin = Administrador(usuario="admin", password_hash="x", complejo_id=complejo.id)
     db.session.add(admin)
     turno = crear_turno(ahora_local().date() + timedelta(days=dias))
     with cliente.session_transaction() as sesion:

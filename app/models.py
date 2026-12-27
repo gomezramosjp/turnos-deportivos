@@ -5,20 +5,47 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from flask_login import UserMixin
 from typing import Optional
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, SmallInteger, String, func, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, SmallInteger, String, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+class Complejo(db.Model):
+    """Un cliente de la plataforma, con los ajustes que cambia desde su panel."""
+    __tablename__ = "complejos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(40))
+    slug: Mapped[str] = mapped_column(String(40), unique=True)   # su dirección: /complejo-demo
+    whatsapp: Mapped[str] = mapped_column(String(13), default="", server_default="")
+    plazo_sena: Mapped[int] = mapped_column(SmallInteger, default=15, server_default="15")    # minutos para pagar la seña
+    horas_mover: Mapped[int] = mapped_column(SmallInteger, default=6, server_default="6")     # horas antes para mover el turno
+    dias_reserva: Mapped[int] = mapped_column(SmallInteger, default=7, server_default="7")    # días que ve el cliente
+
+    __table_args__ = (
+        CheckConstraint("slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'", name="ck_complejo_slug_valido"),
+        CheckConstraint("plazo_sena BETWEEN 5 AND 1440", name="ck_complejo_plazo_valido"),
+        CheckConstraint("horas_mover BETWEEN 0 AND 72", name="ck_complejo_horas_validas"),
+        CheckConstraint("dias_reserva BETWEEN 1 AND 14", name="ck_complejo_dias_validos"),
+    )
+
+    @classmethod
+    def actual(cls):
+        """El complejo con el que se trabaja. Por ahora es siempre el primero."""
+        return db.session.scalars(db.select(cls).order_by(cls.id).limit(1)).one()
+
 
 class TipoCancha(db.Model):
     __tablename__ = "tipos_cancha"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    nombre: Mapped[str] = mapped_column(String(30), unique=True)
+    complejo_id: Mapped[int] = mapped_column(ForeignKey("complejos.id"))
+    nombre: Mapped[str] = mapped_column(String(30))
     precio_hora: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     monto_sena: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     precio_luz: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2))
     hora_luz: Mapped[Optional[int]] = mapped_column(SmallInteger)
 
     __table_args__ = (
+        UniqueConstraint("complejo_id", "nombre", name="uq_tipo_complejo_nombre"),
         CheckConstraint("precio_hora > 0", name="ck_tipo_precio_positivo"),
         CheckConstraint("monto_sena >= 0 AND monto_sena <= precio_hora", name="ck_tipo_sena_valida"),
         CheckConstraint("(precio_luz IS NULL) = (hora_luz IS NULL)", name="ck_tipo_luz_completa"),
@@ -36,19 +63,26 @@ class Cancha(db.Model):
     __tablename__ = "canchas"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    nombre: Mapped[str] = mapped_column(String(50), unique=True)
+    complejo_id: Mapped[int] = mapped_column(ForeignKey("complejos.id"))
+    nombre: Mapped[str] = mapped_column(String(50))
     activa: Mapped[bool] = mapped_column(default=True)
     tipo_id: Mapped[int] = mapped_column(ForeignKey("tipos_cancha.id"))
     tipo: Mapped["TipoCancha"] = relationship()
 
+    __table_args__ = (
+        UniqueConstraint("complejo_id", "nombre", name="uq_cancha_complejo_nombre"),
+    )
+
 class HorarioAtencion(db.Model):
     __tablename__ = "horarios_atencion"
     id: Mapped[int] = mapped_column(primary_key=True)
-    dia_semana: Mapped[int] = mapped_column(SmallInteger, unique=True)
+    complejo_id: Mapped[int] = mapped_column(ForeignKey("complejos.id"))
+    dia_semana: Mapped[int] = mapped_column(SmallInteger)
     hora_apertura: Mapped[int] = mapped_column(SmallInteger)
     hora_cierre: Mapped[int] = mapped_column(SmallInteger)
 
     __table_args__ = (
+        UniqueConstraint("complejo_id", "dia_semana", name="uq_horario_complejo_dia"),
         CheckConstraint("hora_apertura >= 0 AND hora_apertura <= 23", name="ck_horario_apertura_valida"),
         CheckConstraint("hora_cierre >= 1 AND hora_cierre <= 24", name="ck_horario_cierre_valida"),
         CheckConstraint("hora_apertura < hora_cierre", name="ck_horario_apertura_menor_cierre"),
@@ -58,6 +92,7 @@ class HorarioAtencion(db.Model):
 class Administrador(UserMixin, db.Model):
     __tablename__ = "administradores"
     id: Mapped[int] = mapped_column(primary_key=True)
+    complejo_id: Mapped[int] = mapped_column(ForeignKey("complejos.id"))
     usuario: Mapped[str] = mapped_column(String(50),unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     __table_args__ = (
@@ -66,32 +101,6 @@ class Administrador(UserMixin, db.Model):
 @login_manager.user_loader
 def cargar_admin(admin_id):
     return db.session.get(Administrador, int(admin_id))
-
-class Configuracion(db.Model):
-    """Ajustes que el admin cambia desde el panel. Tiene una sola fila."""
-    __tablename__ = "configuracion"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    plazo_sena: Mapped[int] = mapped_column(SmallInteger)      # minutos para pagar la seña
-    horas_mover: Mapped[int] = mapped_column(SmallInteger)     # horas antes para mover el turno
-    dias_reserva: Mapped[int] = mapped_column(SmallInteger, server_default="7")   # días que ve el cliente
-    # None = todavía no lo cambió: se usa el valor de las variables de entorno
-    nombre: Mapped[Optional[str]] = mapped_column(String(40))
-    whatsapp: Mapped[Optional[str]] = mapped_column(String(13))
-
-    __table_args__ = (
-        CheckConstraint("id = 1", name="ck_configuracion_una_fila"),
-        CheckConstraint("plazo_sena BETWEEN 5 AND 1440", name="ck_configuracion_plazo_valido"),
-        CheckConstraint("horas_mover BETWEEN 0 AND 72", name="ck_configuracion_horas_validas"),
-        CheckConstraint("dias_reserva BETWEEN 1 AND 14", name="ck_configuracion_dias_validos"),
-    )
-
-    @classmethod
-    def actual(cls):
-        """La configuración guardada o, si todavía no hay, los valores iniciales."""
-        return db.session.get(cls, 1) or cls(
-            id=1, plazo_sena=15, horas_mover=6, dias_reserva=7)
-
 
 class EstadoTurno(enum.Enum):
     PENDIENTE_SENA = "PENDIENTE_SENA"

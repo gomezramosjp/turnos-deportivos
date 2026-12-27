@@ -6,9 +6,10 @@ from app.models import Administrador
 
 
 @pytest.fixture
-def admin(cliente):
+def admin(cliente, complejo):
     """Admin con la sesión iniciada."""
-    admin = Administrador(usuario="admin", password_hash=generate_password_hash("vieja123"))
+    admin = Administrador(usuario="admin", password_hash=generate_password_hash("vieja123"),
+                          complejo_id=complejo.id)
     db.session.add(admin)
     db.session.commit()
     cliente.post("/login", data={"usuario": "admin", "password": "vieja123"})

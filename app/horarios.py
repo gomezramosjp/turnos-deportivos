@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, abort, flash, redirect, request, url_for
 from flask_login import login_required
 from app import db
-from app.models import HorarioAtencion, Turno, EstadoTurno
+from app.models import Complejo, HorarioAtencion, Turno, EstadoTurno
 from app.tiempo import ahora_local
 
 bp = Blueprint("horarios", __name__, url_prefix="/admin/horarios")
@@ -34,7 +34,7 @@ def editar(dia):
                 flash("La apertura tiene que ser antes del cierre, entre 0 y 24.")
             else:
                 if horario is None:
-                    horario = HorarioAtencion(dia_semana=dia)
+                    horario = HorarioAtencion(dia_semana=dia, complejo_id=Complejo.actual().id)
                     db.session.add(horario)
                 horario.hora_apertura = apertura
                 horario.hora_cierre = cierre

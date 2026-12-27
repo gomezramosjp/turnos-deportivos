@@ -10,9 +10,9 @@ from app.tiempo import ahora_local
 
 
 @pytest.fixture
-def admin(cliente):
+def admin(cliente, complejo):
     """Cliente HTTP con la sesión del admin iniciada."""
-    usuario = Administrador(usuario="admin", password_hash="x")
+    usuario = Administrador(usuario="admin", password_hash="x", complejo_id=complejo.id)
     db.session.add(usuario)
     db.session.commit()
     with cliente.session_transaction() as sesion:
@@ -116,13 +116,14 @@ def test_cambiar_el_nombre_no_mueve_nada(admin, fijo):
     assert turno.hora_inicio == time(20)
 
 
-def test_cambiar_el_tipo_usa_su_cancha_y_su_precio(admin, fijo):
-    f7 = TipoCancha(nombre="Fútbol 7", precio_hora=30000, monto_sena=8000)
+def test_cambiar_el_tipo_usa_su_cancha_y_su_precio(admin, fijo, complejo):
+    f7 = TipoCancha(nombre="Fútbol 7", precio_hora=30000, monto_sena=8000,
+                    complejo_id=complejo.id)
     db.session.add(f7)
     db.session.flush()
-    db.session.add(Cancha(nombre="Grande", tipo_id=f7.id))
+    db.session.add(Cancha(nombre="Grande", tipo_id=f7.id, complejo_id=complejo.id))
     db.session.commit()
-    editar(admin, fijo, tipo_id=f7.id)
+    editar(admin, fijo, tipo_id=f7.id, complejo_id=complejo.id)
     [turno] = turnos()
     assert db.session.get(Cancha, turno.cancha_id).nombre == "Grande"
     assert (turno.precio, turno.monto_sena) == (30000, 8000)

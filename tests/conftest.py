@@ -19,7 +19,7 @@ os.environ["DATABASE_URL"] = url_test
 os.environ["MP_ACCESS_TOKEN"] = "token-falso"   # los tests nunca usan el token real
 
 from app import create_app, db, limiter  # noqa: E402
-from app.models import Cancha, HorarioAtencion, TipoCancha  # noqa: E402
+from app.models import Cancha, Complejo, HorarioAtencion, TipoCancha  # noqa: E402
 from app.tiempo import ahora_local  # noqa: E402
 
 
@@ -47,6 +47,15 @@ def base_limpia(app):
         db.session.rollback()
 
 
+@pytest.fixture(autouse=True)
+def complejo(base_limpia):
+    """El complejo de los tests. Va siempre, porque todas las páginas lo necesitan."""
+    complejo = Complejo(nombre="Complejo Demo", slug="complejo-demo")
+    db.session.add(complejo)
+    db.session.commit()
+    return complejo
+
+
 @pytest.fixture
 def cliente(app):
     """Cliente HTTP de prueba."""
@@ -54,17 +63,19 @@ def cliente(app):
 
 
 @pytest.fixture
-def tipo():
+def tipo(complejo):
     """Fútbol 5 con dos canchas, abierto todos los días de 8 a 24."""
-    tipo = TipoCancha(nombre="Fútbol 5", precio_hora=20000, monto_sena=5000)
+    tipo = TipoCancha(nombre="Fútbol 5", precio_hora=20000, monto_sena=5000,
+                      complejo_id=complejo.id)
     db.session.add(tipo)
     db.session.flush()                       # asigna el id de tipo sin hacer commit
     db.session.add_all([
-        Cancha(nombre="Cancha 1", tipo_id=tipo.id),
-        Cancha(nombre="Cancha 2", tipo_id=tipo.id),
+        Cancha(nombre="Cancha 1", tipo_id=tipo.id, complejo_id=complejo.id),
+        Cancha(nombre="Cancha 2", tipo_id=tipo.id, complejo_id=complejo.id),
     ])
     for dia in range(7):
-        db.session.add(HorarioAtencion(dia_semana=dia, hora_apertura=8, hora_cierre=24))
+        db.session.add(HorarioAtencion(dia_semana=dia, hora_apertura=8, hora_cierre=24,
+                                       complejo_id=complejo.id))
     db.session.commit()
     return tipo
 

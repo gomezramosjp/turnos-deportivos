@@ -5,7 +5,7 @@ from flask_login import login_required
 from sqlalchemy.exc import IntegrityError
 
 from app import db
-from app.models import TipoCancha
+from app.models import Complejo, TipoCancha
 
 bp = Blueprint("tipos", __name__, url_prefix="/admin/tipos")
 
@@ -55,7 +55,7 @@ def nuevo():
         if error:
             flash(error)
         else:
-            db.session.add(TipoCancha(**datos))
+            db.session.add(TipoCancha(**datos, complejo_id=Complejo.actual().id))
             try:
                 db.session.commit()
             except IntegrityError:

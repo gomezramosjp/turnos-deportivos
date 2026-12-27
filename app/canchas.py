@@ -1,6 +1,6 @@
 from flask_login import login_required
 from app import db
-from app.models import Cancha, TipoCancha
+from app.models import Cancha, Complejo, TipoCancha
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from sqlalchemy.exc import IntegrityError
 from app.validaciones import limpiar_nombre_cancha, orden_natural
@@ -57,7 +57,8 @@ def nueva():
         if error:
             flash(error)
         else:
-            db.session.add(Cancha(nombre=nombre, tipo_id=tipo_id))
+            db.session.add(Cancha(nombre=nombre, tipo_id=tipo_id,
+                                  complejo_id=Complejo.actual().id))
             try:
                 db.session.commit()
             except IntegrityError:

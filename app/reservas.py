@@ -4,7 +4,7 @@ from flask import Blueprint, flash, render_template, request, redirect, url_for,
 
 from app import db, limiter
 from app.disponibilidad import horas_disponibles,  libres_por_tipo, cancelar_vencidos
-from app.models import Configuracion, Cancha, Turno, EstadoTurno, TipoCancha
+from app.models import Complejo, Cancha, Turno, EstadoTurno, TipoCancha
 from app.mover import horas_para_mover, leer_fecha, leer_hora, mover_turno, precio_al_mover
 from app.tiempo import ahora_local, faltan_horas, turno_empezado
 from app.pagos import crear_link_pago, link_vigente
@@ -96,7 +96,7 @@ def elegir():
         .order_by(TipoCancha.nombre)
     ).all()
     hoy = ahora_local().date()
-    dias = [hoy + timedelta(days=i) for i in range(Configuracion.actual().dias_reserva)]
+    dias = [hoy + timedelta(days=i) for i in range(Complejo.actual().dias_reserva)]
 
     # Tipo pedido o, si no existe, el primero
     tipo_id = request.args.get("tipo_id", type=int)
@@ -189,7 +189,7 @@ def nuevo():
             flash("Ya tenés reservas sin señar. Señá o cancelá una antes de pedir otra.")
         else:
             nombre, telefono = datos
-            plazo_sena = Configuracion.actual().plazo_sena
+            plazo_sena = Complejo.actual().plazo_sena
             for cancha_id in canchas_libres:
                 turno = Turno(
                     cancha_id=cancha_id, fecha=fecha, hora_inicio=hora,
@@ -219,13 +219,13 @@ def confirmado(codigo):
     cancha = db.session.get(Cancha, turno.cancha_id)
     return render_template("reservas/confirmado.html", turno=turno, cancha=cancha, recien_senado=recien_senado, estado_mp=estado_mp,
                            movible=puede_mover(turno),
-                           horas_mover=Configuracion.actual().horas_mover)
+                           horas_mover=Complejo.actual().horas_mover)
 
 def puede_mover(turno):
     """El cliente mueve una sola vez, con la seña paga y hasta el límite que fijó el complejo."""
     return (turno.estado in MOVIBLES
             and not turno.movido_por_cliente
-            and faltan_horas(Configuracion.actual().horas_mover, turno.fecha, turno.hora_inicio))
+            and faltan_horas(Complejo.actual().horas_mover, turno.fecha, turno.hora_inicio))
 
 
 @bp.route("/mover/<codigo>", methods=["GET", "POST"])
@@ -237,7 +237,7 @@ def mover(codigo):
         return redirect(url_for("reservas.confirmado", codigo=codigo))
 
     hoy = ahora_local().date()
-    dias = [hoy + timedelta(days=i) for i in range(Configuracion.actual().dias_reserva)]
+    dias = [hoy + timedelta(days=i) for i in range(Complejo.actual().dias_reserva)]
     fecha = leer_fecha(request.values.get("fecha", ""), turno.fecha)
     if fecha not in dias:
         fecha = hoy

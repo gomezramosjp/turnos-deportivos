@@ -4,14 +4,14 @@ import pytest
 
 from app import db
 from app.disponibilidad import cancelar_vencidos
-from app.models import Administrador, Cancha, Configuracion, EstadoTurno, Turno
+from app.models import Administrador, Cancha, Complejo, EstadoTurno, Turno
 from app.tiempo import ahora_local
 
 
 @pytest.fixture
-def admin(cliente):
+def admin(cliente, complejo):
     """Admin con la sesión iniciada."""
-    admin = Administrador(usuario="admin", password_hash="x")
+    admin = Administrador(usuario="admin", password_hash="x", complejo_id=complejo.id)
     db.session.add(admin)
     db.session.commit()
     with cliente.session_transaction() as sesion:
@@ -27,7 +27,7 @@ def guardar(cliente, plazo=15, horas=6, dias=7, nombre="Complejo Demo", whatsapp
 def test_el_admin_cambia_los_tiempos(cliente, admin):
     guardar(cliente, 60, 3)
     guardar(cliente, 90, 2)   # la segunda vez actualiza la misma fila
-    ajustes = db.session.scalars(db.select(Configuracion)).one()
+    ajustes = db.session.scalars(db.select(Complejo)).one()
     assert (ajustes.plazo_sena, ajustes.horas_mover) == (90, 2)
 
 
@@ -35,14 +35,14 @@ def test_el_admin_cambia_los_tiempos(cliente, admin):
     {"plazo": 4}, {"plazo": 1441}, {"plazo": ""}, {"horas": -1}, {"horas": 73},
     {"dias": 0}, {"dias": 15}, {"nombre": " "}, {"nombre": "x" * 41}, {"whatsapp": "123"},
 ])
-def test_valores_invalidos_no_se_guardan(cliente, admin, malo):
-    guardar(cliente, **malo)
-    assert db.session.scalar(db.select(Configuracion)) is None
+def test_valores_invalidos_no_se_guardan(cliente, admin, complejo, malo):
+    guardar(cliente, **{"nombre": "Otro", "plazo": 60, **malo})
+    assert (complejo.nombre, complejo.plazo_sena) == ("Complejo Demo", 15)
 
 
-def test_sin_login_no_se_cambia_nada(cliente):
+def test_sin_login_no_se_cambia_nada(cliente, complejo):
     guardar(cliente, 60, 3)
-    assert db.session.scalar(db.select(Configuracion)) is None
+    assert (complejo.plazo_sena, complejo.horas_mover) == (15, 6)
 
 
 def test_el_plazo_nuevo_no_afecta_a_las_reservas_ya_hechas(cliente, admin, tipo, manana):

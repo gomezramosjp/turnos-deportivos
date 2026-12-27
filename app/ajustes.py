@@ -2,7 +2,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import login_required
 
 from app import db
-from app.models import Configuracion
+from app.models import Complejo
 from app.validaciones import limpiar_telefono
 
 bp = Blueprint("ajustes", __name__, url_prefix="/admin/ajustes")
@@ -41,14 +41,13 @@ def leer_ajustes(form):
 @login_required
 def editar():
     """El dueño define los datos del complejo y los tiempos de reserva."""
-    ajustes = Configuracion.actual()
+    complejo = Complejo.actual()
     if request.method == "POST":
         datos = leer_ajustes(request.form)
         if datos:
             for campo, valor in datos.items():
-                setattr(ajustes, campo, valor)
-            db.session.add(ajustes)   # la primera vez crea la fila; después la actualiza
+                setattr(complejo, campo, valor)
             db.session.commit()
             flash("Listo, guardamos los ajustes.")
         return redirect(url_for("ajustes.editar"))
-    return render_template("ajustes.html", ajustes=ajustes)
+    return render_template("ajustes.html")

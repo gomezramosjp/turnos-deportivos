@@ -38,8 +38,6 @@ def create_app():
     db.init_app(app)
     migrate.init_app(app, db)
     app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
-    app.config["NOMBRE_COMPLEJO"] = os.environ.get("NOMBRE_COMPLEJO", "Fútbol 5")
-    app.config["WHATSAPP_COMPLEJO"] = os.environ.get("WHATSAPP_COMPLEJO", "")
     app.config["MP_ACCESS_TOKEN"] = os.environ.get("MP_ACCESS_TOKEN", "")
     app.config["MP_WEBHOOK_SECRET"] = os.environ.get("MP_WEBHOOK_SECRET", "")
     login_manager.init_app(app)
@@ -92,13 +90,6 @@ def create_app():
 
     @app.context_processor
     def datos_globales():
-        ajustes = models.Configuracion.actual()
-        complejo = {
-            "nombre": ajustes.nombre or app.config["NOMBRE_COMPLEJO"],
-            # "" significa que el dueño lo dejó vacío a propósito
-            "whatsapp": (app.config["WHATSAPP_COMPLEJO"] if ajustes.whatsapp is None
-                         else ajustes.whatsapp),
-        }
-        return {"anio": ahora_local().year, "complejo": complejo}
+        return {"anio": ahora_local().year, "complejo": models.Complejo.actual()}
 
     return app

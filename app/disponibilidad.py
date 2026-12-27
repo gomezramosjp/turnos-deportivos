@@ -5,13 +5,13 @@ from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.codigos import generar_codigo
-from app.models import Configuracion, EstadoTurno, HorarioAtencion, Turno, TurnoFijo, Cancha
+from app.models import Complejo, EstadoTurno, HorarioAtencion, Turno, TurnoFijo, Cancha
 from app.tiempo import ahora_local, turno_empezado
 
 
 def dias_fijos():
     """Para cuántos días se generan los fijos: uno más que los que ve el cliente."""
-    return Configuracion.actual().dias_reserva + 1
+    return Complejo.actual().dias_reserva + 1
 
 
 def lunes_de(fecha):
