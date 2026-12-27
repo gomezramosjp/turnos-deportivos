@@ -5,6 +5,7 @@ from flask import Blueprint, request, url_for
 from app import csrf, db
 from app.cuentas_mp import sdk_de
 from app.models import Cancha, EstadoTurno, Turno
+from app.tiempo import ahora_local
 
 bp = Blueprint("pagos", __name__, url_prefix="/pagos")
 
@@ -15,39 +16,42 @@ def sdk_del_turno(turno):
 
 
 def crear_link_pago(sdk, turno, cancha, monto):
-    """Crea la preferencia de pago en MP. Devuelve (id, link para pagar)."""
+    """Crea la orden de pago en MP. Devuelve (id, link para pagar)."""
     volver = url_for("reservas.confirmado", codigo=turno.codigo_reserva, _external=True)
-    datos = {
+    quedan = turno.vence_sena - ahora_local()
+    minutos = max(int(quedan.total_seconds() // 60), 1)
+    importe = f"{monto:.2f}"   # Orders pide los montos como texto: "15000.00"
+    respuesta = sdk.order().create({
+        "type": "online",
+        "processing_mode": "manual",
+        "total_amount": importe,
+        "external_reference": turno.codigo_reserva,
         "items": [{
             "title": f"Seña {cancha.complejo.nombre}, {cancha.nombre} "
                      f"{turno.fecha:%d/%m} {turno.hora_inicio:%H:%M}",
-            "unit_price": float(monto),
-            "currency_id": "ARS",
+            "unit_price": importe,
             "quantity": 1,
         }],
-        "external_reference": turno.codigo_reserva,
-        "back_urls": {"success": f"{volver}?ok=1", "failure": volver, "pending": volver},
-        # El link vence junto con el plazo de la seña
-        "expires": True,
-        "expiration_date_to": turno.vence_sena.isoformat(timespec="milliseconds"),
-        # Sin Rapipago ni cajeros: se acreditan cuando el turno ya venció
-        "payment_methods": {"excluded_payment_types": [{"id": "ticket"}, {"id": "atm"}]},
-    }
-    if volver.startswith("https"):   # MP no acepta estos dos con localhost
-        datos["auto_return"] = "approved"
-        datos["notification_url"] = url_for("pagos.aviso", codigo=turno.codigo_reserva, _external=True)
-    respuesta = sdk.preference().create(datos)
+        "config": {
+            "online": {"success_url": f"{volver}?ok=1", "failure_url": volver, "pending_url": volver,
+                       "auto_return": "approved"},
+            # Sin Rapipago ni Pago Fácil: se acreditan cuando el turno ya venció
+            "payment_method": {"not_allowed_types": ["ticket"]},
+        },
+        # El link vence junto con el plazo de la seña ("PT15M" = 15 minutos)
+        "expiration_time": f"PT{minutos}M",
+    })
     if respuesta["status"] not in (200, 201):
         raise RuntimeError(f"MP rechazó el pago: {respuesta['response']}")
-    return respuesta["response"]["id"], respuesta["response"]["init_point"]
+    return respuesta["response"]["id"], respuesta["response"]["checkout_url"]
 
 
 def link_vigente(sdk, turno):
-    """El link de pago que ya se creó para este turno, si existe en la cuenta conectada."""
+    """El link de la orden que ya se creó para este turno, si todavía se puede pagar."""
     if not turno.mp_order_id:
         return None
-    respuesta = sdk.preference().get(turno.mp_order_id)
-    return respuesta["response"].get("init_point") if respuesta["status"] == 200 else None
+    orden = sdk.order().get(turno.mp_order_id)["response"]
+    return orden.get("checkout_url") if orden.get("status") in ("created", "action_required") else None
 
 
 def buscar_pagos(sdk, turno, pago_id=None):
@@ -69,26 +73,40 @@ def confirmar_pago(turno, pago_id=None):
     sdk = sdk_del_turno(turno)
     if sdk is None:
         return None
+    orden = sdk.order().get(turno.mp_order_id)["response"]
+    if orden.get("external_reference") != turno.codigo_reserva:
+        orden = {}
+    # La orden puede seguir en "created" un rato después de pagada: por eso se miran también los pagos
     pagos = buscar_pagos(sdk, turno, pago_id)
     aprobado = next((p for p in pagos if p["status"] == "approved"), None)
-    if aprobado:
+    if orden.get("status") == "processed" and orden.get("status_detail") != "refunded":
+        pagado = orden["total_paid_amount"]
+    else:
+        pagado = aprobado and aprobado["transaction_amount"]
+    if pagado:
         # El aviso de MP y el ticket pueden llegar juntos: el bloqueo evita registrarla dos veces
         db.session.refresh(turno, with_for_update=True)
         if turno.estado == EstadoTurno.PENDIENTE_SENA:
-            turno.registrar_pago(Decimal(str(aprobado["transaction_amount"])))
+            turno.registrar_pago(Decimal(str(pagado)))
         db.session.commit()
         return "processed"
-    if any(p["status"] in ("pending", "in_process", "authorized") for p in pagos):
+    if (orden.get("status") == "processing"
+            or any(p["status"] in ("pending", "in_process", "authorized") for p in pagos)):
         return "processing"
     return None
 
 
-@bp.route("/aviso/<codigo>", methods=["POST"])
+@bp.route("/aviso", methods=["POST"])
 @csrf.exempt   # MP no envía token CSRF
-def aviso(codigo):
-    """MP avisa que hubo un pago. No se confía en el aviso: solo dispara la consulta a MP."""
-    turno = db.session.scalar(db.select(Turno).where(Turno.codigo_reserva == codigo))
+def aviso():
+    """MP avisa que cambió una orden. No se confía en el aviso: solo dispara la consulta a MP."""
+    cuerpo = request.get_json(silent=True)
+    datos = cuerpo.get("data") if isinstance(cuerpo, dict) else None
+    codigo = datos.get("external_reference") if isinstance(datos, dict) else None
+    # Sin el código, el turno se encuentra por el número de orden que viene en la dirección
+    turno = (db.session.scalar(db.select(Turno).where(Turno.codigo_reserva == str(codigo or "")))
+             or db.session.scalar(db.select(Turno).where(
+                 Turno.mp_order_id == request.args.get("data.id", ""))))
     if turno:
-        es_pago = request.args.get("type", request.args.get("topic")) == "payment"
-        confirmar_pago(turno, request.args.get("data.id") or request.args.get("id") if es_pago else None)
+        confirmar_pago(turno)
     return "", 200
