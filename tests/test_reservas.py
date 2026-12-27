@@ -36,3 +36,24 @@ def test_sin_canchas_libres_no_reserva(app, tipo, manana):
 
     turnos = db.session.scalars(db.select(Turno)).all()
     assert len(turnos) == 2
+
+
+def test_la_portada_recuerda_el_turno_en_ese_navegador(app, cliente, tipo, manana):
+    respuesta = cliente.post(
+        f"/reservar/nuevo?tipo_id={tipo.id}&fecha={manana}&hora=20:00",
+        data={"nombre": "Juan", "telefono": "2644123456"},
+    )
+    assert "Expires=" in respuesta.headers["Set-Cookie"]   # sobrevive al cierre del navegador
+    codigo = db.session.scalar(db.select(Turno.codigo_reserva))
+    assert codigo in cliente.get("/reservar/").text
+    assert codigo not in app.test_client().get("/reservar/").text   # otro navegador
+
+
+def test_la_portada_no_muestra_un_turno_cancelado(cliente, tipo, manana):
+    cliente.post(
+        f"/reservar/nuevo?tipo_id={tipo.id}&fecha={manana}&hora=20:00",
+        data={"nombre": "Juan", "telefono": "2644123456"},
+    )
+    codigo = db.session.scalar(db.select(Turno.codigo_reserva))
+    cliente.post(f"/reservar/cancelar?codigo={codigo}")
+    assert codigo not in cliente.get("/reservar/").text

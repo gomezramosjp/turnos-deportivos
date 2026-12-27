@@ -70,6 +70,24 @@ def etiqueta_dia(dia, hoy):
         return "Mañana"
     return f"{DIAS_CORTOS[dia.weekday()]} {dia.day}"
 
+def recordar_reserva(codigo):
+    """Guarda el código en la cookie de este navegador (las últimas 5, por 31 días)."""
+    session.permanent = True   # sin esto, la cookie se borra al cerrar el navegador
+    session["ultima_reserva"] = codigo
+    session["reservas"] = [codigo] + session.get("reservas", [])[:4]
+
+
+def turnos_recordados():
+    """Turnos vigentes que se reservaron desde este navegador."""
+    return db.session.scalars(
+        db.select(Turno)
+        .where(Turno.codigo_reserva.in_(session.get("reservas", [])),
+               Turno.estado != EstadoTurno.CANCELADO,
+               Turno.fecha >= ahora_local().date())
+        .order_by(Turno.fecha, Turno.hora_inicio)
+    ).all()
+
+
 @bp.route("/")
 def elegir():
     tipos = db.session.scalars(
@@ -97,6 +115,7 @@ def elegir():
     return render_template(
         "reservas/elegir.html",
         tipos=tipos, tipo=tipo, fecha=fecha, horas=horas,
+        mis_turnos=turnos_recordados(),
         dias=[(d, etiqueta_dia(d, hoy)) for d in dias],
     )
 
@@ -183,7 +202,7 @@ def nuevo():
                 except IntegrityError:
                     db.session.rollback()  # otra reserva la ocupó antes: se prueba la siguiente
                 else:
-                    session["ultima_reserva"] = turno.codigo_reserva    
+                    recordar_reserva(turno.codigo_reserva)
                     return redirect(url_for("reservas.confirmado", codigo=turno.codigo_reserva))
             flash("Alguien reservó ese horario recién. Elegí otro.")
             return redirect(url_for("reservas.elegir"))

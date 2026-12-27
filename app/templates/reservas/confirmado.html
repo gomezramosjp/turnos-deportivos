@@ -75,6 +75,12 @@
       <small>Una sola vez y hasta 6 horas antes. No perdés la seña.</small></p>
   {% endif %}
 
+  {% if estado != 'CANCELADO' %}
+    {% set guardar = "Mi turno en " ~ config.NOMBRE_COMPLEJO ~ ": " ~ turno.fecha.strftime("%d/%m") ~ " a las " ~ turno.hora_inicio.strftime("%H:%M") ~ ". " ~ url_for('reservas.confirmado', codigo=turno.codigo_reserva, _external=True) %}
+    <p><a href="https://wa.me/?text={{ guardar | urlencode }}" target="_blank" rel="noopener">Guardar en WhatsApp</a><br>
+      <small>Quien tenga el link puede ver y cambiar tu turno.</small></p>
+  {% endif %}
+
   <footer class="pie-ticket">
     <span>Código <b class="codigo-chico">{{ turno.codigo_reserva }}</b></span>
     {% if estado == 'PENDIENTE_SENA' %}
