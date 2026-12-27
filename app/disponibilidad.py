@@ -14,6 +14,11 @@ def dias_fijos():
     return Configuracion.actual().dias_reserva + 1
 
 
+def lunes_de(fecha):
+    """El lunes de esa semana. Dos fechas son de la misma semana si comparten el lunes."""
+    return fecha - timedelta(days=fecha.weekday())
+
+
 def horas_disponibles(cancha_id, fecha, ahora=None):
     """Horas (time) libres para reservar esa cancha ese día."""
     if ahora is None:
@@ -86,10 +91,12 @@ def generar_fijos(ahora=None, fecha=None):
         for fijo in fijos:
             if not fijo.toca_el(fecha) or turno_empezado(fecha, fijo.hora_inicio, ahora):
                 continue
+            # Uno por semana: si el fijo cambió de día, no se repite en la semana que ya tenía
+            lunes = lunes_de(fecha)
             ya_tuvo = db.session.scalar(select(Turno.id).where(
                 Turno.turno_fijo_id == fijo.id,
-                Turno.fecha == fecha,
-            ))
+                Turno.fecha.between(lunes, lunes + timedelta(days=6)),
+            ).limit(1))
             if not ya_tuvo:
                 crear_turno_fijo(fijo, fecha)
 

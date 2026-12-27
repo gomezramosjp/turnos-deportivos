@@ -25,6 +25,7 @@
         </td>
         <td>
           <div class="acciones">
+            <a href="{{ url_for('fijos.editar', fijo_id=f.id) }}" role="button" class="outline">Editar</a>
             <form method="post" action="{{ url_for('fijos.baja', fijo_id=f.id) }}"
                   onsubmit="return confirm('¿Dar de baja este fijo? Se liberan sus próximos turnos.')">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

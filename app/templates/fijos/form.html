@@ -1,10 +1,13 @@
 {% extends "base.html" %}
-{% block titulo %}Nuevo fijo - {{ complejo.nombre }}{% endblock %}
+{% block titulo %}{{ "Editar" if fijo else "Nuevo" }} fijo - {{ complejo.nombre }}{% endblock %}
 {% block contenido %}
-  <h1>Nuevo turno fijo</h1>
+  <h1>{{ "Editar" if fijo else "Nuevo" }} turno fijo</h1>
+  {% if fijo %}
+  <p><small>Los próximos turnos de este fijo también se actualizan. Lo que ya pagó se mantiene.</small></p>
+  {% endif %}
   <form method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    {% set f = request.form %}
+    {% set f = valores %}
     <div class="grid">
       <label>Día
         <select name="dia_semana" required>
@@ -34,13 +37,13 @@
     </div>
     <div class="grid">
       <label>Desde
-        <input type="date" name="desde" required value="{{ f.get('desde', hoy.isoformat()) }}">
+        <input type="date" name="desde" required value="{{ f.get('desde', '') }}">
       </label>
       <label>Hasta <small>(vacío = sin fin)</small>
         <input type="date" name="hasta" value="{{ f.get('hasta', '') }}">
       </label>
     </div>
-    <button type="submit">Guardar fijo</button>
+    <button type="submit">{{ "Guardar cambios" if fijo else "Guardar fijo" }}</button>
   </form>
   <a href="{{ url_for('fijos.listar') }}">Volver</a>
 {% endblock %}

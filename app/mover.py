@@ -45,6 +45,29 @@ def mover_turno(turno, fecha, hora, por_cliente=False):
     return False
 
 
+def mover_turno_fijo(turno, fijo, fecha):
+    """Pasa un turno a la hora y el tipo de su fijo, en esa fecha. False si no hay cancha."""
+    canchas = db.session.scalars(
+        db.select(Cancha.id)
+        .where(Cancha.tipo_id == fijo.tipo_id, Cancha.activa)
+        .order_by(Cancha.nombre)
+    ).all()
+    for cancha_id in sorted(canchas, key=lambda c: c != turno.cancha_id):
+        if not turno.monto_pagado:
+            turno.monto_sena = fijo.tipo.monto_sena   # si ya pagó, queda la seña que tenía
+        turno.precio = max(fijo.tipo.precio_para(fijo.hora_inicio),
+                           turno.monto_pagado, turno.monto_sena)
+        turno.cancha_id, turno.fecha, turno.hora_inicio = cancha_id, fecha, fijo.hora_inicio
+        if turno.monto_pagado:
+            turno.registrar_pago(0)   # recalcula Señado o Pagado
+        try:
+            db.session.commit()
+            return True
+        except IntegrityError:
+            db.session.rollback()   # ocupada: se prueba la siguiente
+    return False
+
+
 def leer_fecha(texto, por_defecto):
     """La fecha del texto o, si no es válida, la fecha por defecto."""
     try:
