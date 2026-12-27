@@ -74,17 +74,23 @@ class Configuracion(db.Model):
     id: Mapped[int] = mapped_column(primary_key=True)
     plazo_sena: Mapped[int] = mapped_column(SmallInteger)      # minutos para pagar la seña
     horas_mover: Mapped[int] = mapped_column(SmallInteger)     # horas antes para mover el turno
+    dias_reserva: Mapped[int] = mapped_column(SmallInteger, server_default="7")   # días que ve el cliente
+    # None = todavía no lo cambió: se usa el valor de las variables de entorno
+    nombre: Mapped[Optional[str]] = mapped_column(String(40))
+    whatsapp: Mapped[Optional[str]] = mapped_column(String(13))
 
     __table_args__ = (
         CheckConstraint("id = 1", name="ck_configuracion_una_fila"),
         CheckConstraint("plazo_sena BETWEEN 5 AND 1440", name="ck_configuracion_plazo_valido"),
         CheckConstraint("horas_mover BETWEEN 0 AND 72", name="ck_configuracion_horas_validas"),
+        CheckConstraint("dias_reserva BETWEEN 1 AND 14", name="ck_configuracion_dias_validos"),
     )
 
     @classmethod
     def actual(cls):
         """La configuración guardada o, si todavía no hay, los valores iniciales."""
-        return db.session.get(cls, 1) or cls(id=1, plazo_sena=15, horas_mover=6)
+        return db.session.get(cls, 1) or cls(
+            id=1, plazo_sena=15, horas_mover=6, dias_reserva=7)
 
 
 class EstadoTurno(enum.Enum):

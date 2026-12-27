@@ -713,3 +713,60 @@ dialog form:not(.acciones) button { background: #374151; border-color: #374151; 
   border-left: 4px solid var(--pico-primary);
 }
 .mi-turno a { white-space: nowrap; padding: 0.4rem 1rem; }
+
+/* Celulares: bandera y +54 a la izquierda (es un fondo, no forma parte del valor) */
+input[type="tel"] {
+  padding-left: 4.6rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='20'%3E%3Crect y='3' width='21' height='14' rx='2' fill='%2374acdf'/%3E%3Crect y='7.7' width='21' height='4.6' fill='%23fff'/%3E%3Ccircle cx='10.5' cy='10' r='1.8' fill='%23f6b40e'/%3E%3Ctext x='28' y='15' font-family='system-ui,sans-serif' font-size='14' fill='%236b7280'%3E+54%3C/text%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 0.75rem center;
+}
+/* Al intentar escribir de más */
+input[type="tel"].celular-largo {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2);
+  animation: temblar 0.3s ease;
+}
+.aviso-celular { display: block; color: #b91c1c; }
+@keyframes temblar {
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  input[type="tel"].celular-largo { animation: none; }
+}
+
+/* Días: píldoras que se deslizan y, a la derecha, el calendario siempre a la vista */
+.fila-dias { display: flex; align-items: flex-start; gap: 0.5rem; }
+.fila-dias .dias { min-width: 0; }
+.otra-fecha {
+  position: relative;
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 0.4rem 1rem;
+  border: 1px solid #dfe3e8;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #374151;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.otra-fecha:hover { border-color: var(--pico-primary); }
+.otra-fecha.activa { background: #1f2937; border-color: #1f2937; color: #ffffff; font-weight: 600; }
+/* El input real va encima, invisible: al tocar se abre el calendario */
+.otra-fecha input[type="date"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.otra-fecha:focus-within { outline: 2px solid var(--pico-primary); outline-offset: 2px; }
+@media (max-width: 768px) {
+  .otra-fecha:not(.activa) span { display: none; }   /* en el celular, solo el ícono */
+}

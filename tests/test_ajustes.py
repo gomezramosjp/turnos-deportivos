@@ -18,8 +18,10 @@ def admin(cliente):
         sesion["_user_id"] = str(admin.id)
 
 
-def guardar(cliente, plazo, horas):
-    cliente.post("/admin/ajustes/", data={"plazo_sena": plazo, "horas_mover": horas})
+def guardar(cliente, plazo=15, horas=6, dias=7, nombre="Complejo Demo", whatsapp=""):
+    cliente.post("/admin/ajustes/", data={
+        "plazo_sena": plazo, "horas_mover": horas, "dias_reserva": dias,
+        "nombre": nombre, "whatsapp": whatsapp})
 
 
 def test_el_admin_cambia_los_tiempos(cliente, admin):
@@ -29,9 +31,12 @@ def test_el_admin_cambia_los_tiempos(cliente, admin):
     assert (ajustes.plazo_sena, ajustes.horas_mover) == (90, 2)
 
 
-@pytest.mark.parametrize("plazo, horas", [(4, 6), (1441, 6), (15, -1), (15, 73), ("", 6)])
-def test_valores_invalidos_no_se_guardan(cliente, admin, plazo, horas):
-    guardar(cliente, plazo, horas)
+@pytest.mark.parametrize("malo", [
+    {"plazo": 4}, {"plazo": 1441}, {"plazo": ""}, {"horas": -1}, {"horas": 73},
+    {"dias": 0}, {"dias": 15}, {"nombre": " "}, {"nombre": "x" * 41}, {"whatsapp": "123"},
+])
+def test_valores_invalidos_no_se_guardan(cliente, admin, malo):
+    guardar(cliente, **malo)
     assert db.session.scalar(db.select(Configuracion)) is None
 
 
@@ -67,3 +72,29 @@ def test_el_limite_para_mover_es_el_configurado(cliente, admin, tipo, manana, mo
     monkeypatch.setattr("app.tiempo.ahora_local", lambda: a_las_15)   # faltan 5 horas justas
     cliente.post("/reservar/mover/ABCD2345", data={"fecha": manana, "hora": "22:00"})
     assert (turno.hora_inicio == time(22)) == se_mueve
+
+
+def test_el_nombre_y_el_whatsapp_se_ven_en_la_app(cliente, admin, tipo, manana):
+    guardar(cliente, nombre="La Redonda", whatsapp="2644123456")
+    assert "La Redonda" in cliente.get("/reservar/").text
+    assert 'value="2644123456"' in cliente.get("/admin/ajustes/").text   # sin el 549
+    ticket = cliente.post(f"/reservar/nuevo?tipo_id={tipo.id}&fecha={manana}&hora=20:00",
+                          data={"nombre": "Juan", "telefono": "2644999888"},
+                          follow_redirects=True).text
+    assert "https://wa.me/5492644123456?" in ticket
+
+
+def test_con_pocos_dias_van_todos_en_pildoras(cliente, admin, tipo):
+    guardar(cliente, dias=3)
+    pagina = cliente.get("/reservar/").text
+    hoy = ahora_local().date()
+    assert f"fecha={hoy + timedelta(days=2)}" in pagina
+    assert f"fecha={hoy + timedelta(days=3)}" not in pagina
+    assert "data-otra-fecha" not in pagina
+
+
+def test_con_muchos_dias_aparece_el_calendario(cliente, admin, tipo):
+    guardar(cliente, dias=14)
+    ultimo = ahora_local().date() + timedelta(days=13)
+    assert f'max="{ultimo}"' in cliente.get("/reservar/").text
+    assert f"fecha={ultimo}&amp;hora=20:00" in cliente.get(f"/reservar/?fecha={ultimo}").text

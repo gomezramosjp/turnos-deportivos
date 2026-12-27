@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block titulo %}QR del mostrador - {{ config.NOMBRE_COMPLEJO }}{% endblock %}
+{% block titulo %}QR del mostrador - {{ complejo.nombre }}{% endblock %}
 
 {% block estilos %}
 <style>
@@ -27,7 +27,7 @@
   </div>
 
   <div class="cartel-qr">
-    <h2>{{ config.NOMBRE_COMPLEJO }}</h2>
+    <h2>{{ complejo.nombre }}</h2>
     <p><strong>Escaneá y reservá tu turno</strong></p>
     {{ svg }}
     <p class="url">{{ url }}</p>

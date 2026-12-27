@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block titulo %}Mover turno - {{ config.NOMBRE_COMPLEJO }}{% endblock %}
+{% from "_dias.html" import fila_dias %}
+{% block titulo %}Mover turno - {{ complejo.nombre }}{% endblock %}
 {% block clase_body %}cesped{% endblock %}
 {% block contenido %}
 <article class="tarjeta-reserva">
@@ -10,13 +11,7 @@
 
   {# El cliente ve las píldoras de 7 días; el admin (sin dias) elige cualquier fecha #}
   {% if dias %}
-  <div class="pildoras dias" data-param="fecha">
-    <span class="indicador"></span>
-    {% for dia, etiqueta in dias %}
-      <a href="{{ url_for('reservas.mover', codigo=turno.codigo_reserva, fecha=dia) }}"
-         class="pildora {% if dia == fecha %}activa{% endif %}">{{ etiqueta }}</a>
-    {% endfor %}
-  </div>
+  {{ fila_dias(dias, fecha, 'reservas.mover', codigo=turno.codigo_reserva) }}
   {% else %}
   <form method="get">
     <input type="date" name="fecha" value="{{ fecha }}" onchange="this.form.submit()" aria-label="Elegir fecha">

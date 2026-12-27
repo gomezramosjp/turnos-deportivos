@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block titulo %}Panel - {{ config.NOMBRE_COMPLEJO }}{% endblock %}
+{% block titulo %}Panel - {{ complejo.nombre }}{% endblock %}
 
 {% block estilos %}
 <style>
@@ -58,8 +58,8 @@
       <a role="button" class="outline" href="{{ url_for('metricas.ver') }}">Ver métricas</a>
     </article>
     <article>
-      <h3>Tiempos</h3>
-      <p>Plazo para señar y para mover un turno.</p>
+      <h3>Ajustes</h3>
+      <p>Nombre, WhatsApp y tiempos de reserva.</p>
       <a role="button" class="outline" href="{{ url_for('ajustes.editar') }}">Configurar</a>
     </article>
       <article>

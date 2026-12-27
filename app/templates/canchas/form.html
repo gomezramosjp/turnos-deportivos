@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block titulo %}{{ "Editar" if cancha else "Nueva" }} cancha - {{ config.NOMBRE_COMPLEJO }}{% endblock %}
+{% block titulo %}{{ "Editar" if cancha else "Nueva" }} cancha - {{ complejo.nombre }}{% endblock %}
 {% block contenido %}
   <h1>{{ "Editar" if cancha else "Nueva" }} cancha</h1>
   <form method="post">

@@ -4,7 +4,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import login_required
 
 from app import db
-from app.disponibilidad import DIAS_FIJOS, generar_fijos
+from app.disponibilidad import dias_fijos, generar_fijos
 from app.horarios import DIAS
 from app.models import Cancha, EstadoTurno, HorarioAtencion, TipoCancha, Turno, TurnoFijo
 from app.tiempo import ahora_local, turno_empezado
@@ -67,7 +67,7 @@ def fechas_salteadas(fijo):
         db.select(Turno.fecha).where(Turno.turno_fijo_id == fijo.id)
     ))
     salteadas = []
-    for dias in range(DIAS_FIJOS):
+    for dias in range(dias_fijos()):
         fecha = ahora.date() + timedelta(days=dias)
         if (fijo.toca_el(fecha) and fecha not in tiene_turno
                 and not turno_empezado(fecha, fijo.hora_inicio, ahora)):

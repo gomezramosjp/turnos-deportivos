@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block titulo %}Tipo de cancha - {{ config.NOMBRE_COMPLEJO }}{% endblock %}
+{% block titulo %}Tipo de cancha - {{ complejo.nombre }}{% endblock %}
 {% block contenido %}
   <h1>{{ "Editar " ~ tipo.nombre if tipo else "Nuevo tipo de cancha" }}</h1>
   {# Si el POST falló, conserva lo ingresado; si no, muestra lo guardado #}

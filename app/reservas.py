@@ -19,7 +19,6 @@ CANCELABLES = (EstadoTurno.PENDIENTE_SENA,)
 MOVIBLES = (EstadoTurno.SENADO, EstadoTurno.PAGADO)
 MAX_PENDIENTES = 2
 DIAS_CORTOS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
-DIAS_A_MOSTRAR = 7
 
 
 @bp.route("/cancelar", methods=["GET", "POST"])
@@ -96,7 +95,7 @@ def elegir():
         .order_by(TipoCancha.nombre)
     ).all()
     hoy = ahora_local().date()
-    dias = [hoy + timedelta(days=i) for i in range(DIAS_A_MOSTRAR)]
+    dias = [hoy + timedelta(days=i) for i in range(Configuracion.actual().dias_reserva)]
 
     # Tipo pedido o, si no existe, el primero
     tipo_id = request.args.get("tipo_id", type=int)
@@ -237,7 +236,7 @@ def mover(codigo):
         return redirect(url_for("reservas.confirmado", codigo=codigo))
 
     hoy = ahora_local().date()
-    dias = [hoy + timedelta(days=i) for i in range(DIAS_A_MOSTRAR)]
+    dias = [hoy + timedelta(days=i) for i in range(Configuracion.actual().dias_reserva)]
     fecha = leer_fecha(request.values.get("fecha", ""), turno.fecha)
     if fecha not in dias:
         fecha = hoy

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block titulo %}Agenda - {{ config.NOMBRE_COMPLEJO }}{% endblock %}
+{% block titulo %}Agenda - {{ complejo.nombre }}{% endblock %}
 {% block contenido %}
     {% macro info_turno(t) %}
   <button type="button" class="celda-turno" data-dialogo="turno-{{ t.id }}">
@@ -167,7 +167,7 @@
         <input type="text" name="nombre" maxlength="40" required autocomplete="off">
       </label>
       <label>Teléfono <small>(opcional)</small>
-        <input type="tel" name="telefono" inputmode="numeric" placeholder="2644123456" autocomplete="off">
+        <input type="tel" name="telefono" inputmode="numeric" placeholder="264 412 3456" autocomplete="off">
       </label>
       <label>Cobrado ahora <small>(opcional)</small>
         <input type="number" name="monto" min="0" step="1" placeholder="$0">

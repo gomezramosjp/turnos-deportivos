@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block titulo %}Tu reserva - {{ config.NOMBRE_COMPLEJO }}{% endblock %}
+{% block titulo %}Tu reserva - {{ complejo.nombre }}{% endblock %}
 {% block clase_body %}cesped{% endblock %}
 {% block contenido %}
 {% set estado = turno.estado.name %}
@@ -41,12 +41,12 @@
         </a>
     {% endif %}
 
-    {% if config.WHATSAPP_COMPLEJO %}
+    {% if complejo.whatsapp %}
       {% set mensaje = "Hola! Reservé " ~ cancha.nombre ~ " el " ~ turno.fecha.strftime("%d/%m") ~ " a las " ~ turno.hora_inicio.strftime("%H:%M") ~ " y quiero pagar en efectivo. Código: " ~ turno.codigo_reserva %}
       <p class="alternativa">
         ¿Preferís efectivo?
         <a target="_blank" rel="noopener"
-           href="https://wa.me/{{ config.WHATSAPP_COMPLEJO }}?text={{ mensaje | urlencode }}">Coordinalo por WhatsApp</a><br>
+           href="https://wa.me/{{ complejo.whatsapp }}?text={{ mensaje | urlencode }}">Coordinalo por WhatsApp</a><br>
         <small>Se confirma cuando el complejo te responda.</small>
       </p>
       <details class="corregir">
@@ -77,7 +77,7 @@
   {% endif %}
 
   {% if estado != 'CANCELADO' %}
-    {% set guardar = "Mi turno en " ~ config.NOMBRE_COMPLEJO ~ ": " ~ turno.fecha.strftime("%d/%m") ~ " a las " ~ turno.hora_inicio.strftime("%H:%M") ~ ". " ~ url_for('reservas.confirmado', codigo=turno.codigo_reserva, _external=True) %}
+    {% set guardar = "Mi turno en " ~ complejo.nombre ~ ": " ~ turno.fecha.strftime("%d/%m") ~ " a las " ~ turno.hora_inicio.strftime("%H:%M") ~ ". " ~ url_for('reservas.confirmado', codigo=turno.codigo_reserva, _external=True) %}
     <p><a href="https://wa.me/?text={{ guardar | urlencode }}" target="_blank" rel="noopener">Guardar en WhatsApp</a><br>
       <small>Quien tenga el link puede ver y cambiar tu turno.</small></p>
   {% endif %}

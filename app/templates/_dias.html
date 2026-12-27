@@ -1,0 +1,23 @@
+{# Píldoras de días. Si se puede reservar a más de 7 días, muestra 5 y un calendario #}
+{% macro fila_dias(dias, fecha, endpoint) %}
+  {% set con_calendario = dias | length > 7 %}
+  {% set visibles = dias[:5] if con_calendario else dias %}
+  {% set elegida = dias | selectattr(0, 'equalto', fecha) | map(attribute=1) | first %}
+  {% set otra = con_calendario and fecha > visibles[-1][0] %}
+  <div class="fila-dias">
+    <div class="pildoras dias" data-param="fecha">
+      <span class="indicador"></span>
+      {% for dia, etiqueta in visibles %}
+        <a href="{{ url_for(endpoint, fecha=dia, **kwargs) }}"
+           class="pildora {% if dia == fecha %}activa{% endif %}">{{ etiqueta }}</a>
+      {% endfor %}
+    </div>
+    {% if con_calendario %}
+      <label class="otra-fecha {% if otra %}activa{% endif %}">
+        📅 <span>{{ elegida if otra else "Otra fecha" }}</span>
+        <input type="date" value="{{ fecha }}" min="{{ dias[0][0] }}" max="{{ dias[-1][0] }}"
+               aria-label="Elegir otra fecha" data-otra-fecha>
+      </label>
+    {% endif %}
+  </div>
+{% endmacro %}

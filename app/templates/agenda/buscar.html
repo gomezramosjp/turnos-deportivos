@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block titulo %}Buscar - {{ config.NOMBRE_COMPLEJO }}{% endblock %}
+{% block titulo %}Buscar - {{ complejo.nombre }}{% endblock %}
 {% block contenido %}
   <h1>Resultados para "{{ q }}"</h1>
   {% if not turnos %}

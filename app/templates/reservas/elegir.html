@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block titulo %}Reservar - {{ config.NOMBRE_COMPLEJO }}{% endblock %}
+{% from "_dias.html" import fila_dias %}
+{% block titulo %}Reservar - {{ complejo.nombre }}{% endblock %}
 {% block clase_body %}cesped{% endblock %}
 {% block contenido %}
 {% for t in mis_turnos %}
@@ -24,13 +25,7 @@
     </div>
   {% endif %}
 
-  <div class="pildoras dias" data-param="fecha">
-    <span class="indicador"></span>
-    {% for dia, etiqueta in dias %}
-      <a href="{{ url_for('reservas.elegir', tipo_id=tipo.id, fecha=dia) }}"
-         class="pildora {% if dia == fecha %}activa{% endif %}">{{ etiqueta }}</a>
-    {% endfor %}
-  </div>
+  {{ fila_dias(dias, fecha, 'reservas.elegir', tipo_id=tipo.id) }}
 
   <div id="zona-horarios">
     {% if horas %}

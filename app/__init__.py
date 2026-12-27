@@ -92,6 +92,13 @@ def create_app():
 
     @app.context_processor
     def datos_globales():
-        return {"anio": ahora_local().year}
+        ajustes = models.Configuracion.actual()
+        complejo = {
+            "nombre": ajustes.nombre or app.config["NOMBRE_COMPLEJO"],
+            # "" significa que el dueño lo dejó vacío a propósito
+            "whatsapp": (app.config["WHATSAPP_COMPLEJO"] if ajustes.whatsapp is None
+                         else ajustes.whatsapp),
+        }
+        return {"anio": ahora_local().year, "complejo": complejo}
 
     return app

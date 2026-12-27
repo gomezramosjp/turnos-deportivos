@@ -5,10 +5,13 @@ from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.codigos import generar_codigo
-from app.models import EstadoTurno, HorarioAtencion, Turno, TurnoFijo, Cancha
+from app.models import Configuracion, EstadoTurno, HorarioAtencion, Turno, TurnoFijo, Cancha
 from app.tiempo import ahora_local, turno_empezado
 
-DIAS_FIJOS = 8  # uno más que los días que ve el cliente
+
+def dias_fijos():
+    """Para cuántos días se generan los fijos: uno más que los que ve el cliente."""
+    return Configuracion.actual().dias_reserva + 1
 
 
 def horas_disponibles(cancha_id, fecha, ahora=None):
@@ -75,7 +78,7 @@ def generar_fijos(ahora=None):
     if ahora is None:
         ahora = ahora_local()
     fijos = db.session.scalars(select(TurnoFijo).where(TurnoFijo.activo)).all()
-    for dias in range(DIAS_FIJOS):
+    for dias in range(dias_fijos()):
         fecha = ahora.date() + timedelta(days=dias)
         for fijo in fijos:
             if not fijo.toca_el(fecha) or turno_empezado(fecha, fijo.hora_inicio, ahora):

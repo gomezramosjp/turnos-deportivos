@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block titulo %}Confirmar reserva - {{ config.NOMBRE_COMPLEJO }}{% endblock %}
+{% block titulo %}Confirmar reserva - {{ complejo.nombre }}{% endblock %}
 {% block clase_body %}cesped{% endblock %}
 {% block contenido %}
 <article class="tarjeta-reserva">
@@ -16,7 +16,7 @@
     </label>
     <label>Celular (con código de área, sin 0 ni 15)
         <input type="tel" name="telefono" maxlength="20" required inputmode="numeric"
-                placeholder="2644123456" autocomplete="tel">
+                placeholder="264 412 3456" autocomplete="tel">
     </label>
     
     <div class="centrado">

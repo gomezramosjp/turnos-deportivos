@@ -52,6 +52,20 @@ function moverIndicador(fila, animar) {
   indicador.style.height = activa.offsetHeight + "px";
 }
  
+// "Otra fecha": va a la misma página con el día elegido en el calendario
+document.addEventListener("change", function (evento) {
+  if (!evento.target.matches("[data-otra-fecha]") || !evento.target.value) return;
+  var url = new URL(location.href);
+  url.searchParams.set("fecha", evento.target.value);
+  location.href = url;
+});
+function soltarCalendario() {
+  var otra = document.querySelector(".otra-fecha.activa");
+  if (!otra) return;
+  otra.classList.remove("activa");
+  otra.querySelector("span").textContent = "Otra fecha";
+}
+
 var filasPildoras = document.querySelectorAll(".pildoras");
 var ultimoPedido = 0;
  
@@ -64,7 +78,9 @@ filasPildoras.forEach(function (fila) {
     evento.preventDefault();
  
     // Marca la opción elegida y desliza el indicador
-    fila.querySelector(".pildora.activa").classList.remove("activa");
+    var anterior = fila.querySelector(".pildora.activa");
+    if (anterior) anterior.classList.remove("activa");   // no hay si la fecha salió del calendario
+    if (fila.dataset.param === "fecha") soltarCalendario();
     link.classList.add("activa");
     moverIndicador(fila, true);
  
@@ -172,4 +188,80 @@ document.addEventListener("click", function (evento) {
 // Al volver con "atrás", el navegador puede mostrar una copia desactualizada
 window.addEventListener("pageshow", function (evento) {
   if (evento.persisted && document.querySelector(".ticket")) location.reload();
+});
+
+// Celulares: 10 números separados mientras se escriben, 264 418 2527 (o 11 2345 6789).
+// Si la persona pone 54, 9 o 0 adelante se ve en pantalla, pero no cuenta para el tope;
+// el servidor lo descarta en limpiar_telefono.
+function partirCelular(texto) {
+  var d = texto.replace(/\D/g, "");
+  var pais = d.startsWith("54") ? "54" : "";
+  var resto = d.slice(pais.length);
+  var extra = /^[09]/.test(resto) ? resto[0] : "";
+  return { pais: pais, extra: extra, numero: resto.slice(extra.length) };
+}
+function separarCelular(c) {
+  var corte = c.numero.startsWith("11") ? 2 : 3;
+  return [c.pais, c.extra, c.numero.slice(0, corte), c.numero.slice(corte, 6), c.numero.slice(6)]
+    .filter(Boolean).join(" ");
+}
+// Pegado o autocompletado: deja solo los 10 números
+function limpiarCelular(texto) {
+  var d = partirCelular(texto).numero;
+  return d.length === 12 ? d.replace(/^(\d{2,4}?)15/, "$1") : d;
+}
+var relojAviso;
+function avisarCelularLargo(campo) {
+  var aviso = campo.parentElement.querySelector(".aviso-celular");
+  if (!aviso) {
+    aviso = document.createElement("small");
+    aviso.className = "aviso-celular";
+    aviso.textContent = "Son 10 números, sin 0 ni 15.";
+    campo.insertAdjacentElement("afterend", aviso);
+  }
+  campo.classList.remove("celular-largo");
+  void campo.offsetWidth;   // obliga a redibujar, para que la animación se repita
+  campo.classList.add("celular-largo");
+  clearTimeout(relojAviso);
+  relojAviso = setTimeout(function () { quitarAvisoCelular(campo); }, 3000);
+}
+function quitarAvisoCelular(campo) {
+  campo.classList.remove("celular-largo");
+  var aviso = campo.parentElement.querySelector(".aviso-celular");
+  if (aviso) aviso.remove();
+}
+document.addEventListener("input", function (evento) {
+  var campo = evento.target;
+  if (campo.type !== "tel") return;
+  // Cuenta los dígitos después del cursor para dejarlo en el mismo lugar
+  var despues = campo.value.slice(campo.selectionStart).replace(/\D/g, "").length;
+  var tipo = evento.inputType || "";
+  var tecleado = tipo.startsWith("delete") || tipo === "insertCompositionText"
+    || (tipo === "insertText" && (evento.data || "").length <= 1);
+  var c = partirCelular(tecleado ? campo.value : limpiarCelular(campo.value));
+  if (c.numero.length > 10) {
+    campo.value = campo.dataset.previo || "";   // vuelve a lo que había
+    avisarCelularLargo(campo);
+  } else {
+    campo.value = separarCelular(c);
+    quitarAvisoCelular(campo);
+    // Al completar un grupo ya deja el espacio, así el número siguiente no salta
+    var largo = c.numero.length;
+    var completo = largo ? largo === 6 || largo === (c.numero.startsWith("11") ? 2 : 3)
+                         : c.pais || c.extra;
+    if (tipo.startsWith("insert") && !despues && completo) {
+      campo.value += " ";
+      campo.dataset.previo = campo.value;
+      return;
+    }
+  }
+  campo.dataset.previo = campo.value;
+  var pos = campo.value.length;
+  while (despues > 0 && pos > 0) if (/\d/.test(campo.value[--pos])) despues--;
+  if (campo.value[pos - 1] === " ") pos--;   // antes del espacio, para poder borrar
+  campo.setSelectionRange(pos, pos);
+});
+document.querySelectorAll('input[type="tel"]').forEach(function (campo) {
+  campo.value = separarCelular(partirCelular(limpiarCelular(campo.value)));
+  campo.dataset.previo = campo.value;
 });

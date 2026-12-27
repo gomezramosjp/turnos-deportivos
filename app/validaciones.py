@@ -26,11 +26,8 @@ def orden_natural(nombre):
 def limpiar_telefono(texto):
     """Celular de 10 dígitos (ej 2644123456) o None."""
     digitos = "".join(c for c in texto if c.isdigit())
-    if digitos.startswith("549"):
-        digitos = digitos[3:]
-    elif digitos.startswith("54"):
-        digitos = digitos[2:]
-    digitos = digitos.lstrip("0")
+    # Saca 54, 9 y 0 del principio: ningún código de área empieza así
+    digitos = digitos.removeprefix("54").lstrip("09")
     if CELULAR_OK.fullmatch(digitos) and len(set(digitos)) > 2:
         return digitos  # el set descarta números como 1111111111
     return None
