@@ -38,6 +38,7 @@ def create_app():
     db.init_app(app)
     migrate.init_app(app, db)
     app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+    app.config["MARCA"] = "Turnos Deportivos"   # el nombre de la plataforma: se cambia solo acá
     app.config["MP_ACCESS_TOKEN"] = os.environ.get("MP_ACCESS_TOKEN", "")
     app.config["MP_WEBHOOK_SECRET"] = os.environ.get("MP_WEBHOOK_SECRET", "")
     login_manager.init_app(app)
@@ -59,6 +60,7 @@ def create_app():
     from app.ajustes import bp as ajustes_bp
     from app.auth import bp as auth_bp
     from app.canchas import bp as canchas_bp
+    from app.direcciones import registrar_direcciones
     from app.horarios import bp as horarios_bp
     from app.fijos import bp as fijos_bp
     from app.tiempo import ahora_local
@@ -77,6 +79,7 @@ def create_app():
     app.register_blueprint(fijos_bp)
     app.register_blueprint(tipos_bp)
     app.register_blueprint(reservas_bp)
+    registrar_direcciones(app)
     login_manager.login_view = "auth.login"
     app.cli.add_command(crear_admin)
     app.cli.add_command(crear_complejo)
@@ -91,6 +94,7 @@ def create_app():
 
     @app.context_processor
     def datos_globales():
-        return {"anio": ahora_local().year, "complejo": models.Complejo.actual()}
+        return {"anio": ahora_local().year, "marca": app.config["MARCA"],
+                "complejo": models.Complejo.actual()}
 
     return app

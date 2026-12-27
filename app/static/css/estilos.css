@@ -26,6 +26,20 @@ nav strong {
   font-size: 1.4rem;
 }
 
+/* El complejo: chico debajo de la marca en el panel, grande en las páginas del cliente */
+.complejo-admin {
+  display: block;
+  color: var(--pico-muted-color);
+}
+.complejo-titulo {
+  margin: 0.5rem 0 1rem;
+  text-align: center;
+  font-family: "Oswald", sans-serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
 .horarios {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));

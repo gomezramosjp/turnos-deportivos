@@ -3,15 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block titulo %}{{ complejo.nombre }}{% endblock %}</title>
+    <title>{% block titulo %}{{ marca }}{% endblock %}</title>
     <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
 
-    <meta name="description" content="Reservá tu turno online en {{ complejo.nombre }}.">
+    <meta name="description" content="{% block descripcion %}Reservá tu turno online en {{ complejo.nombre }}.{% endblock %}">
+    <meta property="og:site_name" content="{{ marca }}">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="{{ complejo.nombre }} · Reservá tu turno">
+    <meta property="og:title" content="{% block titulo_compartir %}{{ complejo.nombre }} · Reservá tu turno{% endblock %}">
     <meta property="og:description" content="Elegí día y horario en segundos. Sin llamadas, sin esperas.">
-    <meta property="og:url" content="{{ request.url_root }}">
+    <meta property="og:url" content="{{ request.base_url }}">
     <meta property="og:image" content="{{ url_for('static', filename='img/og-imagen.png', _external=True) }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -25,7 +26,10 @@
 <body class="{% block clase_body %}{% endblock %}">
   <main class="container">
     <nav>
-      <ul><li><a href="{{ url_for('auth.panel') if current_user.is_authenticated else url_for('reservas.elegir') }}"><strong>{{ complejo.nombre }}</strong></a></li></ul>
+      <ul><li>
+        <a href="{{ url_for('auth.panel') if current_user.is_authenticated else url_for('reservas.elegir') }}"><strong>{{ marca }}</strong></a>
+        {% if current_user.is_authenticated %}<small class="complejo-admin">{{ current_user.complejo.nombre }}</small>{% endif %}
+      </li></ul>
       {% if current_user.is_authenticated %}
         <button type="button" class="boton-menu" aria-expanded="false" aria-label="Abrir menú">
             <span></span><span></span><span></span>
@@ -61,6 +65,10 @@
       {% endif %}
     </nav>
 
+    {% if request.blueprint == 'reservas' %}
+      <p class="complejo-titulo">{{ complejo.nombre }}</p>
+    {% endif %}
+
     {% for mensaje in get_flashed_messages() %}
       <p class="aviso">{{ mensaje }}</p>
     {% endfor %}
@@ -68,7 +76,7 @@
     {% block contenido %}{% endblock %}
   </main>
    <footer class="container">
-    <small>&copy; {{ anio }} {{ complejo.nombre }} · Reservas online</small><br>
+    <small>&copy; {{ anio }} {{ marca }} · Reservas online</small><br>
         <small class="credito">Un producto de XtremosurAE · Desarrollador:
           <a href="https://www.linkedin.com/in/jpgramos/" target="_blank" rel="noopener">Juan Pablo Gómez</a>
         </small>

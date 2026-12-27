@@ -24,7 +24,7 @@ def crear_link_pago(turno, cancha, monto):
         "total_amount": importe,
         "external_reference": turno.codigo_reserva,
         "items": [{
-            "title": f"Seña {cancha.nombre} {turno.fecha:%d/%m} {turno.hora_inicio:%H:%M}",
+            "title": f"Seña {cancha.complejo.nombre}, {cancha.nombre} {turno.fecha:%d/%m} {turno.hora_inicio:%H:%M}",
             "unit_price": importe,
             "quantity": 1,
         }],

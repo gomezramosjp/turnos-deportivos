@@ -3,6 +3,7 @@ from app import db, login_manager
 from app.tiempo import ZONA_HORARIA
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from flask import g
 from flask_login import UserMixin, current_user
 from typing import Optional
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, SmallInteger, String, UniqueConstraint, func, text
@@ -29,7 +30,9 @@ class Complejo(db.Model):
 
     @classmethod
     def actual(cls):
-        """El complejo con el que se trabaja: el del admin que inició sesión o, si no, el primero."""
+        """El complejo con el que se trabaja: el de la dirección, el del admin o el primero."""
+        if g.get("complejo"):   # lo guarda direcciones.py
+            return g.complejo
         if current_user and current_user.is_authenticated:
             return current_user.complejo
         return db.session.scalars(db.select(cls).order_by(cls.id).limit(1)).one()
@@ -70,6 +73,7 @@ class Cancha(db.Model):
     activa: Mapped[bool] = mapped_column(default=True)
     tipo_id: Mapped[int] = mapped_column(ForeignKey("tipos_cancha.id"))
     tipo: Mapped["TipoCancha"] = relationship()
+    complejo: Mapped["Complejo"] = relationship()
 
     __table_args__ = (
         UniqueConstraint("complejo_id", "nombre", name="uq_cancha_complejo_nombre"),

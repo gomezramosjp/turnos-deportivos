@@ -1,6 +1,6 @@
 from datetime import date, time, timedelta
 
-from flask import Blueprint, flash, render_template, request, redirect, url_for, session
+from flask import Blueprint, flash, g, render_template, request, redirect, url_for, session
 
 from app import db, limiter
 from app.disponibilidad import horas_disponibles,  libres_por_tipo, cancelar_vencidos
@@ -14,7 +14,8 @@ from app.pagos import confirmar_pago
 from app.codigos import generar_codigo
 from sqlalchemy.exc import IntegrityError
 
-bp = Blueprint("reservas", __name__, url_prefix="/reservar")
+# Las páginas del complejo empiezan con su slug. Las de un turno, con /reservar y el código.
+bp = Blueprint("reservas", __name__)
 
 CANCELABLES = (EstadoTurno.PENDIENTE_SENA,)
 MOVIBLES = (EstadoTurno.SENADO, EstadoTurno.PAGADO)
@@ -22,7 +23,18 @@ MAX_PENDIENTES = 2
 DIAS_CORTOS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
 
 
-@bp.route("/cancelar", methods=["GET", "POST"])
+@bp.route("/reservar/")
+def inicio_viejo():
+    """La dirección de antes (links y QR ya compartidos) lleva al primer complejo."""
+    return redirect(url_for("reservas.elegir"))
+
+
+@bp.route("/reservar/cancelar")
+def cancelar_viejo():
+    return redirect(url_for("reservas.cancelar", codigo=request.args.get("codigo")))
+
+
+@bp.route("/<slug>/cancelar", methods=["GET", "POST"])
 def cancelar():
     codigo = request.args.get("codigo", "").strip().upper()
     turno = cancha = None
@@ -34,6 +46,7 @@ def cancelar():
             flash("No encontramos ninguna reserva con ese código.")
         else:
             cancha = db.session.get(Cancha, turno.cancha_id)
+            g.complejo = cancha.complejo   # el código puede ser de otro complejo
 
     cancelable = (turno is not None
                   and turno.estado in CANCELABLES
@@ -80,17 +93,18 @@ def recordar_reserva(codigo):
 
 
 def turnos_recordados():
-    """Turnos vigentes que se reservaron desde este navegador."""
+    """Turnos vigentes de este complejo que se reservaron desde este navegador."""
     return db.session.scalars(
         db.select(Turno)
-        .where(Turno.codigo_reserva.in_(session.get("reservas", [])),
+        .where(es_propio(Turno),
+               Turno.codigo_reserva.in_(session.get("reservas", [])),
                Turno.estado != EstadoTurno.CANCELADO,
                Turno.fecha >= ahora_local().date())
         .order_by(Turno.fecha, Turno.hora_inicio)
     ).all()
 
 
-@bp.route("/")
+@bp.route("/<slug>/")
 def elegir():
     tipos = db.session.scalars(
         db.select(TipoCancha)
@@ -164,7 +178,7 @@ def turno_previo(args):
         return None
     return turno
 
-@bp.route("/nuevo", methods=["GET", "POST"])
+@bp.route("/<slug>/nuevo", methods=["GET", "POST"])
 @limiter.limit("5 per hour", methods=["POST"])
 def nuevo():
     previo = turno_previo(request.args)
@@ -213,7 +227,7 @@ def nuevo():
     return render_template("reservas/nuevo.html", tipo=tipo, fecha=fecha, hora=hora, precio=tipo.precio_para(hora))
 
 
-@bp.route("/confirmado/<codigo>")
+@bp.route("/reservar/confirmado/<codigo>")
 def confirmado(codigo):
     turno = db.first_or_404(db.select(Turno).where(Turno.codigo_reserva == codigo))
     estado_mp = confirmar_pago(turno)
@@ -230,7 +244,7 @@ def puede_mover(turno):
             and faltan_horas(Complejo.actual().horas_mover, turno.fecha, turno.hora_inicio))
 
 
-@bp.route("/mover/<codigo>", methods=["GET", "POST"])
+@bp.route("/reservar/mover/<codigo>", methods=["GET", "POST"])
 def mover(codigo):
     """El cliente pasa su turno a otro horario y conserva la seña."""
     turno = db.first_or_404(db.select(Turno).where(Turno.codigo_reserva == codigo))
@@ -258,7 +272,7 @@ def mover(codigo):
                            dias=[(d, etiqueta_dia(d, hoy)) for d in dias])
 
 
-@bp.route("/corregir/<codigo>", methods=["POST"])
+@bp.route("/reservar/corregir/<codigo>", methods=["POST"])
 def corregir(codigo):
     turno = db.first_or_404(db.select(Turno).where(Turno.codigo_reserva == codigo))
     if turno.estado == EstadoTurno.PENDIENTE_SENA:
@@ -269,7 +283,7 @@ def corregir(codigo):
             flash("Listo, corregimos tus datos.")
     return redirect(url_for("reservas.confirmado", codigo=codigo))
 
-@bp.route("/estado/<codigo>")
+@bp.route("/reservar/estado/<codigo>")
 def estado(codigo):
     """Estado del turno; el ticket lo consulta cada 15 s."""
     cancelar_vencidos()
@@ -277,7 +291,7 @@ def estado(codigo):
     confirmar_pago(turno)
     return {"estado": turno.estado.name}
 
-@bp.route("/pagar/<codigo>")
+@bp.route("/reservar/pagar/<codigo>")
 def pagar(codigo):
     turno = db.first_or_404(db.select(Turno).where(Turno.codigo_reserva == codigo))
     confirmar_pago(turno)          # por si ya pagó y todavía no llegó el webhook

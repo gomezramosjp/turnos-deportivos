@@ -49,16 +49,16 @@
            href="https://wa.me/{{ complejo.whatsapp }}?text={{ mensaje | urlencode }}">Coordinalo por WhatsApp</a><br>
         <small>Se confirma cuando el complejo te responda.</small>
       </p>
-      <details class="corregir">
-        <summary>¿Te equivocaste en tus datos?</summary>
-        <form method="post" action="{{ url_for('reservas.corregir', codigo=turno.codigo_reserva) }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="text" name="nombre" value="{{ turno.nombre_cliente }}" maxlength="40" required aria-label="Nombre">
-            <input type="tel" name="telefono" value="{{ turno.telefono_cliente }}" inputmode="numeric" required aria-label="Celular">
-            <button class="secondary">Guardar cambios</button>
-        </form>
-      </details>
     {% endif %}
+    <details class="corregir">
+      <summary>¿Te equivocaste en tus datos?</summary>
+      <form method="post" action="{{ url_for('reservas.corregir', codigo=turno.codigo_reserva) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="text" name="nombre" value="{{ turno.nombre_cliente }}" maxlength="40" required aria-label="Nombre">
+          <input type="tel" name="telefono" value="{{ turno.telefono_cliente }}" inputmode="numeric" required aria-label="Celular">
+          <button class="secondary">Guardar cambios</button>
+      </form>
+    </details>
 
   {% elif estado == 'CONFIRMADO' %}
     <p>Abonás <strong>{{ turno.resta | pesos }}</strong> en el complejo. ¡Te esperamos!</p>

@@ -124,7 +124,7 @@ def test_el_dueno_si_maneja_lo_suyo(cliente, pepe, manana):
 def test_sin_sesion_se_reserva_en_el_primero(cliente, pepe, ajeno):
     with cliente.session_transaction() as sesion:
         sesion.clear()
-    pagina = cliente.get("/reservar/").text
+    pagina = cliente.get("/complejo-demo/").text
     assert "Complejo Demo" in pagina and "Fútbol 5" not in pagina
 
 

@@ -28,7 +28,7 @@ def crear_complejo(nombre, slug):
     except IntegrityError:
         db.session.rollback()
         raise click.ClickException(f"Ya hay un complejo con el slug '{slug}'.")
-    click.echo(f"Complejo '{nombre}' creado.")
+    click.echo(f"Complejo '{nombre}' creado. Su página es /{slug}/")
 
 
 @click.command("crear-admin")

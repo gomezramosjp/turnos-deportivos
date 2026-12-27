@@ -47,7 +47,7 @@ def test_sin_login_no_se_cambia_nada(cliente, complejo):
 
 def test_el_plazo_nuevo_no_afecta_a_las_reservas_ya_hechas(cliente, admin, tipo, manana):
     def reservar(hora):
-        cliente.post(f"/reservar/nuevo?tipo_id={tipo.id}&fecha={manana}&hora={hora}",
+        cliente.post(f"/complejo-demo/nuevo?tipo_id={tipo.id}&fecha={manana}&hora={hora}",
                      data={"nombre": "Juan", "telefono": "2644123456"})
 
     reservar("20:00")                # con el plazo inicial de 15 minutos
@@ -76,9 +76,9 @@ def test_el_limite_para_mover_es_el_configurado(cliente, admin, tipo, manana, mo
 
 def test_el_nombre_y_el_whatsapp_se_ven_en_la_app(cliente, admin, tipo, manana):
     guardar(cliente, nombre="La Redonda", whatsapp="2644123456")
-    assert "La Redonda" in cliente.get("/reservar/").text
+    assert "La Redonda" in cliente.get("/complejo-demo/").text
     assert 'value="2644123456"' in cliente.get("/admin/ajustes/").text   # sin el 549
-    ticket = cliente.post(f"/reservar/nuevo?tipo_id={tipo.id}&fecha={manana}&hora=20:00",
+    ticket = cliente.post(f"/complejo-demo/nuevo?tipo_id={tipo.id}&fecha={manana}&hora=20:00",
                           data={"nombre": "Juan", "telefono": "2644999888"},
                           follow_redirects=True).text
     assert "https://wa.me/5492644123456?" in ticket
@@ -86,7 +86,7 @@ def test_el_nombre_y_el_whatsapp_se_ven_en_la_app(cliente, admin, tipo, manana):
 
 def test_con_pocos_dias_van_todos_en_pildoras(cliente, admin, tipo):
     guardar(cliente, dias=3)
-    pagina = cliente.get("/reservar/").text
+    pagina = cliente.get("/complejo-demo/").text
     hoy = ahora_local().date()
     assert f"fecha={hoy + timedelta(days=2)}" in pagina
     assert f"fecha={hoy + timedelta(days=3)}" not in pagina
@@ -96,5 +96,5 @@ def test_con_pocos_dias_van_todos_en_pildoras(cliente, admin, tipo):
 def test_con_muchos_dias_aparece_el_calendario(cliente, admin, tipo):
     guardar(cliente, dias=14)
     ultimo = ahora_local().date() + timedelta(days=13)
-    assert f'max="{ultimo}"' in cliente.get("/reservar/").text
-    assert f"fecha={ultimo}&amp;hora=20:00" in cliente.get(f"/reservar/?fecha={ultimo}").text
+    assert f'max="{ultimo}"' in cliente.get("/complejo-demo/").text
+    assert f"fecha={ultimo}&amp;hora=20:00" in cliente.get(f"/complejo-demo/?fecha={ultimo}").text
