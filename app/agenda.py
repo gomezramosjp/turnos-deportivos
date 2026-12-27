@@ -30,6 +30,7 @@ def ver():
         fecha = date.fromisoformat(request.args.get("fecha", ""))
     except ValueError:
         fecha = ahora_local().date()
+    generar_fijos(fecha=fecha)   # el día que se mira puede estar más adelante
  
     # Canchas a mostrar: las activas y las de baja que tengan turnos ese día
     con_turnos = db.select(Turno.cancha_id).where(

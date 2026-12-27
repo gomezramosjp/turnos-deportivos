@@ -1,10 +1,10 @@
-from datetime import time
+from datetime import time, timedelta
 
 import pytest
 
 from app import db
-from app.disponibilidad import generar_fijos
-from app.models import EstadoTurno, Turno, TurnoFijo
+from app.disponibilidad import generar_fijos, libres_por_tipo
+from app.models import Administrador, EstadoTurno, Turno, TurnoFijo
 
 
 @pytest.fixture
@@ -38,3 +38,21 @@ def test_un_fijo_cancelado_no_vuelve_a_aparecer(fijo):
     turnos = db.session.scalars(db.select(Turno)).all()
     assert len(turnos) == 1
     assert turnos[0].estado == EstadoTurno.CANCELADO
+
+
+def test_la_agenda_crea_los_fijos_de_un_dia_lejano(cliente, fijo, manana):
+    admin = Administrador(usuario="admin", password_hash="x")
+    db.session.add(admin)
+    db.session.commit()
+    with cliente.session_transaction() as sesion:
+        sesion["_user_id"] = str(admin.id)
+    lejos = manana + timedelta(weeks=4)
+    for _ in range(2):   # mirar dos veces no lo repite
+        assert "Pedro" in cliente.get(f"/admin/agenda/?fecha={lejos}").text
+    fechas = db.session.scalars(db.select(Turno.fecha).where(Turno.fecha == lejos)).all()
+    assert len(fechas) == 1
+
+
+def test_al_buscar_lugar_lejos_se_cuenta_el_fijo(fijo, tipo, manana):
+    lejos = manana + timedelta(weeks=4)
+    assert len(libres_por_tipo(tipo.id, lejos)[time(21)]) == 1   # una de las 2 canchas

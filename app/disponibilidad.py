@@ -60,7 +60,7 @@ def cancelar_vencidos(ahora=None):
 
 def libres_por_tipo(tipo_id, fecha, ahora=None):
     """{hora: [ids de canchas libres]} para las canchas activas de ese tipo."""
-    generar_fijos(ahora)
+    generar_fijos(ahora, fecha)
     canchas = db.session.scalars(
         select(Cancha.id)
         .where(Cancha.tipo_id == tipo_id, Cancha.activa)
@@ -73,13 +73,16 @@ def libres_por_tipo(tipo_id, fecha, ahora=None):
     return dict(sorted(libres.items()))
 
 
-def generar_fijos(ahora=None):
-    """Crea los turnos de los fijos para los próximos días."""
+def generar_fijos(ahora=None, fecha=None):
+    """Crea los turnos de los fijos: los de esa fecha o, sin fecha, los de los próximos días."""
     if ahora is None:
         ahora = ahora_local()
+    if fecha:
+        fechas = [fecha]
+    else:
+        fechas = [ahora.date() + timedelta(days=dias) for dias in range(dias_fijos())]
     fijos = db.session.scalars(select(TurnoFijo).where(TurnoFijo.activo)).all()
-    for dias in range(dias_fijos()):
-        fecha = ahora.date() + timedelta(days=dias)
+    for fecha in fechas:
         for fijo in fijos:
             if not fijo.toca_el(fecha) or turno_empezado(fecha, fijo.hora_inicio, ahora):
                 continue
