@@ -30,6 +30,23 @@ if (botonMenu) {
     botonMenu.setAttribute("aria-expanded", abierto);
   });
 }
+// Submenú Configuración: abre con el botón; cierra con otro clic, un clic afuera o Escape
+var menuConfig = document.querySelector(".menu-config");
+if (menuConfig) {
+  var botonConfig = menuConfig.querySelector(".boton-config");
+  var abrirConfig = function (abierto) {
+    menuConfig.classList.toggle("abierto", abierto);
+    botonConfig.setAttribute("aria-expanded", abierto);
+  };
+  document.addEventListener("click", function (evento) {
+    abrirConfig(botonConfig.contains(evento.target) && !menuConfig.classList.contains("abierto"));
+  });
+  document.addEventListener("keydown", function (evento) {
+    if (evento.key !== "Escape" || !menuConfig.classList.contains("abierto")) return;
+    abrirConfig(false);
+    botonConfig.focus();
+  });
+}
 document.addEventListener("click", function (evento) {
   var pestana = evento.target.closest(".pestana");
   if (!pestana) return;

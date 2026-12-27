@@ -3,11 +3,15 @@
 
 {% block estilos %}
 <style>
+  .panel-tarjetas + h2 { margin-top: 2rem; }
+  h2 { font-size: 1.2rem; color: var(--pico-muted-color); }
+
   /* 3 tarjetas por fila; en el celu, una abajo de la otra */
   .panel-tarjetas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
     @media (max-width: 768px) {
     .panel-tarjetas { grid-template-columns: 1fr 1fr; gap: .75rem; }
     .panel-tarjetas article { padding: 1rem; }
+    .panel-tarjetas article:last-child:nth-child(odd) { grid-column: 1 / -1; }  /* la que queda sola, a todo el ancho */
     .panel-tarjetas article p { display: none; }
     .panel-tarjetas article h3 { font-size: 1.1rem; margin-bottom: .75rem; }
     .panel-tarjetas article [role="button"] { align-self: stretch; padding: .5rem; }
@@ -21,6 +25,7 @@
 
 {% block contenido %}
   <h1>Panel del administrador</h1>
+  <h2>Día a día</h2>
   <div class="panel-tarjetas">
     <article>
       <h3>Agenda</h3>
@@ -32,6 +37,15 @@
       <p>Turnos que se repiten cada semana.</p>
       <a role="button" class="outline" href="{{ url_for('fijos.listar') }}">Gestionar</a>
     </article>
+    <article>
+      <h3>Métricas</h3>
+      <p>Cobros, ocupación y cancelados del mes.</p>
+      <a role="button" class="outline" href="{{ url_for('metricas.ver') }}">Ver métricas</a>
+    </article>
+  </div>
+
+  <h2>Configuración</h2>
+  <div class="panel-tarjetas">
     <article>
       <h3>Precios</h3>
       <p>Tipos de cancha, precio y seña.</p>
@@ -48,24 +62,19 @@
       <a role="button" class="outline" href="{{ url_for('horarios.listar') }}">Gestionar</a>
     </article>
     <article>
+      <h3>Ajustes</h3>
+      <p>Nombre, WhatsApp y tiempos de reserva.</p>
+      <a role="button" class="outline" href="{{ url_for('ajustes.editar') }}">Configurar</a>
+    </article>
+    <article>
       <h3>QR</h3>
       <p>Cartel para que reserven desde el celu.</p>
       <a role="button" class="outline" href="{{ url_for('auth.qr') }}">Ver QR</a>
     </article>
     <article>
-      <h3>Métricas</h3>
-      <p>Cobros, ocupación y cancelados del mes.</p>
-      <a role="button" class="outline" href="{{ url_for('metricas.ver') }}">Ver métricas</a>
-    </article>
-    <article>
-      <h3>Ajustes</h3>
-      <p>Nombre, WhatsApp y tiempos de reserva.</p>
-      <a role="button" class="outline" href="{{ url_for('ajustes.editar') }}">Configurar</a>
-    </article>
-      <article>
       <h3>Contraseña</h3>
       <p>Cambiá la clave con la que entrás.</p>
       <a role="button" class="outline" href="{{ url_for('auth.cambiar_password') }}">Cambiar</a>
     </article>
-</div>
+  </div>
 {% endblock %}

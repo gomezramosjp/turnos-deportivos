@@ -31,13 +31,26 @@
             <span></span><span></span><span></span>
         </button>
 
+      {# Está activa la sección cuya dirección es el comienzo de la actual #}
+      {% macro enlace(pagina, texto) %}
+        {% set url = url_for(pagina) %}
+        <a href="{{ url }}" {% if request.path.startswith(url) %}class="activo" aria-current="page"{% endif %}>{{ texto }}</a>
+      {% endmacro %}
       <ul class="menu-admin">
-        <li><a href="{{ url_for('agenda.ver') }}" class="{{ 'activo' if request.blueprint == 'agenda' }}">Agenda</a></li>
-        <li><a href="{{ url_for('fijos.listar') }}" class="{{ 'activo' if request.blueprint == 'fijos' }}">Fijos</a></li>
-        <li><a href="{{ url_for('tipos.listar') }}" class="{{ 'activo' if request.blueprint == 'tipos' }}">Precios</a></li>
-        <li><a href="{{ url_for('canchas.listar') }}" class="{{ 'activo' if request.blueprint == 'canchas' }}">Canchas</a></li>
-        <li><a href="{{ url_for('horarios.listar') }}" class="{{ 'activo' if request.blueprint == 'horarios' }}">Horarios</a></li>
-        <li><a href="{{ url_for('metricas.ver') }}" class="{{ 'activo' if request.blueprint == 'metricas' }}">Métricas</a></li>
+        <li>{{ enlace('agenda.ver', 'Agenda') }}</li>
+        <li>{{ enlace('fijos.listar', 'Fijos') }}</li>
+        <li>{{ enlace('metricas.ver', 'Métricas') }}</li>
+        <li class="menu-config">
+          <button type="button" class="boton-config" aria-expanded="false" aria-controls="submenu-config">Configuración</button>
+          <div class="submenu" id="submenu-config">
+            {{ enlace('tipos.listar', 'Precios') }}
+            {{ enlace('canchas.listar', 'Canchas') }}
+            {{ enlace('horarios.listar', 'Horarios') }}
+            {{ enlace('ajustes.editar', 'Ajustes') }}
+            {{ enlace('auth.qr', 'QR') }}
+            {{ enlace('auth.cambiar_password', 'Contraseña') }}
+          </div>
+        </li>
         <li>
           <form method="post" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

@@ -243,9 +243,68 @@ button.salir:hover {
   margin-left: 0.5rem;
 }
 
+/* Configuración: botón que abre un submenú */
+.menu-config { position: relative; }
+.menu-config .boton-config {
+  width: auto;
+  margin: 0;
+  padding: 0.4rem 0.9rem;
+  background: none;
+  border: none;
+  border-radius: 999px;
+  color: var(--pico-primary);
+}
+.menu-config .boton-config:hover:not(:disabled) {
+  background-color: rgba(46, 125, 50, 0.12);
+  color: var(--pico-primary);
+  transform: none;
+  box-shadow: none;
+}
+/* La flechita: un cuadrado con dos bordes, girado */
+.boton-config::after {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin-left: 0.5em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.2em) rotate(45deg);
+  transition: transform 0.2s ease;
+}
+.menu-config.abierto .boton-config::after { transform: rotate(225deg); }
+
+/* Verde si la página actual está adentro del submenú */
+.menu-config:has(.activo) .boton-config {
+  background-color: var(--pico-primary);
+  color: #fff;
+}
+.submenu a { display: block; margin: 0; }
+
+@media (min-width: 769px) {
+  .submenu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    min-width: 180px;
+    padding: 0.5rem;
+    background: #fff;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+  }
+  .menu-config.abierto .submenu { opacity: 1; visibility: visible; transform: none; }
+  .submenu a { border-radius: 8px; }
+}
+
 html { scrollbar-gutter: stable; }
 
-nav { view-transition-name: encabezado; }
+/* z-index: el submenú se abre por encima del contenido */
+nav { view-transition-name: encabezado; position: relative; z-index: 10; }
 
 .boton-menu { display: none; }
 
@@ -294,7 +353,7 @@ nav { view-transition-name: encabezado; }
                 margin 0.35s ease, visibility 0s linear 0.35s;
   }
   nav.abierto .menu-admin {
-    max-height: 400px;
+    max-height: 700px;
     opacity: 1;
     visibility: visible;
     margin-top: 0.5rem;
@@ -310,9 +369,24 @@ nav { view-transition-name: encabezado; }
 
   .menu-admin a {
     display: block;
+    margin: 0;
     padding: 0.7rem 1rem;
     border-radius: var(--pico-border-radius);
   }
+
+  /* En el celular las opciones están siempre a la vista: el botón queda como título */
+  .menu-config {
+    margin-top: 0.5rem;
+    border-top: 1px solid var(--pico-muted-border-color);
+  }
+  .menu-config .boton-config, .menu-config:has(.activo) .boton-config {
+    padding: 0.7rem 1rem 0.3rem;
+    background: none;
+    color: var(--pico-muted-color);
+    font-size: 0.85rem;
+    pointer-events: none;
+  }
+  .boton-config::after { display: none; }
 
   .menu-admin li:last-child {
     border-left: none;
@@ -325,7 +399,7 @@ nav { view-transition-name: encabezado; }
 
 /* Respeta la preferencia de movimiento reducido del sistema */
 @media (prefers-reduced-motion: reduce) {
-  .boton-menu span, .menu-admin, .menu-admin li { transition: none; }
+  .boton-menu span, .menu-admin, .menu-admin li, .submenu, .boton-config::after { transition: none; }
 }
 
 body {
