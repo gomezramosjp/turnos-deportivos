@@ -1,10 +1,7 @@
-import os
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 ZONA_HORARIA = ZoneInfo("America/Argentina/San_Juan")
-LIMITE_CANCELACION = timedelta(hours=6)
-PLAZO_SENA = timedelta(minutes=int(os.environ.get("PLAZO_SENA_MINUTOS", 15)))
 
 def ahora_local():
     """Fecha y hora actual en San Juan, sin importar dónde corra el servidor."""
@@ -20,9 +17,8 @@ def turno_empezado(fecha, hora_inicio, ahora=None):
         ahora = ahora_local()
     return inicio_turno(fecha, hora_inicio) <= ahora
 
-def puede_cancelar(fecha, hora_inicio, ahora=None):
-    """True si faltan 6 horas o más para el turno."""
+def faltan_horas(horas, fecha, hora_inicio, ahora=None):
+    """True si faltan esas horas o más para el turno."""
     if ahora is None:
         ahora = ahora_local()
-    falta = inicio_turno(fecha, hora_inicio) - ahora
-    return falta >= LIMITE_CANCELACION
+    return inicio_turno(fecha, hora_inicio) - ahora >= timedelta(hours=horas)

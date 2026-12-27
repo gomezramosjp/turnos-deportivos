@@ -72,7 +72,8 @@
 
   {% if movible %}
     <p><a href="{{ url_for('reservas.mover', codigo=turno.codigo_reserva) }}">¿Cambió el horario? Mové tu turno</a><br>
-      <small>Una sola vez y hasta 6 horas antes. No perdés la seña.</small></p>
+      <small>Una sola vez y hasta
+        {%- if horas_mover %} {{ horas_mover }} {{ 'hora' if horas_mover == 1 else 'horas' }} antes{% else %} que empiece{% endif %}. No perdés la seña.</small></p>
   {% endif %}
 
   {% if estado != 'CANCELADO' %}

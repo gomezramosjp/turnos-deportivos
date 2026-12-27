@@ -58,6 +58,7 @@ def create_app():
     from app import models, pagos  # noqa: F401
     from app.comandos import crear_admin
     from app.agenda import bp as agenda_bp
+    from app.ajustes import bp as ajustes_bp
     from app.auth import bp as auth_bp
     from app.canchas import bp as canchas_bp
     from app.horarios import bp as horarios_bp
@@ -71,6 +72,7 @@ def create_app():
     app.register_blueprint(metricas_bp)
     app.register_blueprint(pagos.bp)
     app.register_blueprint(agenda_bp)
+    app.register_blueprint(ajustes_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(canchas_bp)
     app.register_blueprint(horarios_bp)

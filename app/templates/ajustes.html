@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Tiempos - {{ config.NOMBRE_COMPLEJO }}{% endblock %}
+{% block contenido %}
+  <article class="angosta">
+    <h1>Tiempos</h1>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Minutos para pagar la seña
+        <input type="number" name="plazo_sena" value="{{ ajustes.plazo_sena }}" min="5" max="1440" required>
+        <small>Si no paga a tiempo, el horario se libera. Vale para las reservas nuevas.</small>
+      </label>
+      <label>Horas antes para mover un turno
+        <input type="number" name="horas_mover" value="{{ ajustes.horas_mover }}" min="0" max="72" required>
+        <small>Hasta cuándo puede cambiarlo el cliente. Con 0, hasta que empiece. Vale para todos los turnos.</small>
+      </label>
+      <button type="submit">Guardar</button>
+    </form>
+  </article>
+{% endblock %}

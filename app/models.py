@@ -1,7 +1,7 @@
 import enum
 from app import db, login_manager
-from app.tiempo import PLAZO_SENA, ZONA_HORARIA
-from datetime import date, datetime, time
+from app.tiempo import ZONA_HORARIA
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from flask_login import UserMixin
 from typing import Optional
@@ -67,6 +67,26 @@ class Administrador(UserMixin, db.Model):
 def cargar_admin(admin_id):
     return db.session.get(Administrador, int(admin_id))
 
+class Configuracion(db.Model):
+    """Ajustes que el admin cambia desde el panel. Tiene una sola fila."""
+    __tablename__ = "configuracion"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    plazo_sena: Mapped[int] = mapped_column(SmallInteger)      # minutos para pagar la seña
+    horas_mover: Mapped[int] = mapped_column(SmallInteger)     # horas antes para mover el turno
+
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ck_configuracion_una_fila"),
+        CheckConstraint("plazo_sena BETWEEN 5 AND 1440", name="ck_configuracion_plazo_valido"),
+        CheckConstraint("horas_mover BETWEEN 0 AND 72", name="ck_configuracion_horas_validas"),
+    )
+
+    @classmethod
+    def actual(cls):
+        """La configuración guardada o, si todavía no hay, los valores iniciales."""
+        return db.session.get(cls, 1) or cls(id=1, plazo_sena=15, horas_mover=6)
+
+
 class EstadoTurno(enum.Enum):
     PENDIENTE_SENA = "PENDIENTE_SENA"
     SENADO = "SENADO"
@@ -128,6 +148,7 @@ class Turno(db.Model):
     monto_sena: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     monto_pagado: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0, server_default="0")
     estado: Mapped[EstadoTurno] = mapped_column(default=EstadoTurno.PENDIENTE_SENA)
+    plazo_sena: Mapped[int] = mapped_column(SmallInteger, default=15, server_default="15")   # minutos
     creado_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now())
     cancelado_en: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
@@ -181,7 +202,7 @@ class Turno(db.Model):
     @property
     def vence_sena(self):
         """Hasta cuándo puede señar, en hora de San Juan."""
-        return (self.creado_en + PLAZO_SENA).astimezone(ZONA_HORARIA)
+        return (self.creado_en + timedelta(minutes=self.plazo_sena)).astimezone(ZONA_HORARIA)
 
 
 

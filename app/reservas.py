@@ -4,9 +4,9 @@ from flask import Blueprint, flash, render_template, request, redirect, url_for,
 
 from app import db, limiter
 from app.disponibilidad import horas_disponibles,  libres_por_tipo, cancelar_vencidos
-from app.models import Cancha, Turno, EstadoTurno, TipoCancha
+from app.models import Configuracion, Cancha, Turno, EstadoTurno, TipoCancha
 from app.mover import horas_para_mover, leer_fecha, leer_hora, mover_turno, precio_al_mover
-from app.tiempo import ahora_local, puede_cancelar, turno_empezado
+from app.tiempo import ahora_local, faltan_horas, turno_empezado
 from app.pagos import crear_link_pago, link_vigente
 from app.validaciones import limpiar_nombre, limpiar_telefono
 from app.pagos import confirmar_pago
@@ -189,12 +189,14 @@ def nuevo():
             flash("Ya tenés reservas sin señar. Señá o cancelá una antes de pedir otra.")
         else:
             nombre, telefono = datos
+            plazo_sena = Configuracion.actual().plazo_sena
             for cancha_id in canchas_libres:
                 turno = Turno(
                     cancha_id=cancha_id, fecha=fecha, hora_inicio=hora,
                     nombre_cliente=nombre, telefono_cliente=telefono,
                     codigo_reserva=generar_codigo(),
                     precio=tipo.precio_para(hora), monto_sena=tipo.monto_sena,
+                    plazo_sena=plazo_sena,
                 )
                 db.session.add(turno)
                 try:
@@ -216,13 +218,14 @@ def confirmado(codigo):
     recien_senado = estado_mp == "processed" or request.args.get("ok") == "1"
     cancha = db.session.get(Cancha, turno.cancha_id)
     return render_template("reservas/confirmado.html", turno=turno, cancha=cancha, recien_senado=recien_senado, estado_mp=estado_mp,
-                           movible=puede_mover(turno))
+                           movible=puede_mover(turno),
+                           horas_mover=Configuracion.actual().horas_mover)
 
 def puede_mover(turno):
-    """El cliente mueve una sola vez, con la seña paga y hasta 6 horas antes."""
+    """El cliente mueve una sola vez, con la seña paga y hasta el límite que fijó el complejo."""
     return (turno.estado in MOVIBLES
             and not turno.movido_por_cliente
-            and puede_cancelar(turno.fecha, turno.hora_inicio))
+            and faltan_horas(Configuracion.actual().horas_mover, turno.fecha, turno.hora_inicio))
 
 
 @bp.route("/mover/<codigo>", methods=["GET", "POST"])

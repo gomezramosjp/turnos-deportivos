@@ -17,7 +17,6 @@ if not (make_url(url_test).database or "").endswith("_test"):
 
 os.environ["DATABASE_URL"] = url_test
 os.environ["MP_ACCESS_TOKEN"] = "token-falso"   # los tests nunca usan el token real
-os.environ["PLAZO_SENA_MINUTOS"] = "15"
 
 from app import create_app, db, limiter  # noqa: E402
 from app.models import Cancha, HorarioAtencion, TipoCancha  # noqa: E402

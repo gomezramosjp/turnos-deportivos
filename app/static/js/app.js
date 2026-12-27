@@ -118,8 +118,11 @@ document.querySelectorAll(".cuenta-regresiva").forEach(function (caja) {
       if (resto > -5) setTimeout(function () { location.reload(); }, 2000);
       return;
     }
-    var min = Math.floor(resto / 60);
+    var horas = Math.floor(resto / 3600);
+    var min = Math.floor(resto % 3600 / 60);
     var seg = String(resto % 60).padStart(2, "0");
+    // Con más de una hora: 2:05:09. Con menos: 5:09
+    if (horas) min = horas + ":" + String(min).padStart(2, "0");
     caja.textContent = "⏱ " + min + ":" + seg;
   }
   reloj = setInterval(actualizar, 1000);

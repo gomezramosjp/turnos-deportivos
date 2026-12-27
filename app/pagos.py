@@ -1,7 +1,7 @@
 import mercadopago
 from app import db, csrf
 from app.models import EstadoTurno, Turno
-from app.tiempo import PLAZO_SENA, ahora_local
+from app.tiempo import ahora_local
 from decimal import Decimal
 from flask import current_app, url_for
 from flask import Blueprint, abort, request
@@ -15,7 +15,7 @@ def crear_link_pago(turno, cancha, monto):
     sdk = mercadopago.SDK(current_app.config["MP_ACCESS_TOKEN"])
     volver = url_for("reservas.confirmado", codigo=turno.codigo_reserva, _external=True)
     volver_ok = url_for("reservas.confirmado", codigo=turno.codigo_reserva, ok=1, _external=True)
-    quedan = turno.creado_en + PLAZO_SENA - ahora_local()
+    quedan = turno.vence_sena - ahora_local()
     minutos = max(int(quedan.total_seconds() // 60), 1)
     importe = f"{monto:.2f}"  # Orders pide el monto como texto: "15000.00"
     datos = {

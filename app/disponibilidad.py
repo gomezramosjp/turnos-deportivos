@@ -1,12 +1,12 @@
 from datetime import time, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.codigos import generar_codigo
 from app.models import EstadoTurno, HorarioAtencion, Turno, TurnoFijo, Cancha
-from app.tiempo import ahora_local, turno_empezado, PLAZO_SENA
+from app.tiempo import ahora_local, turno_empezado
 
 DIAS_FIJOS = 8  # uno más que los días que ve el cliente
 
@@ -47,7 +47,8 @@ def cancelar_vencidos(ahora=None):
         update(Turno)
         .where(
             Turno.estado == EstadoTurno.PENDIENTE_SENA,
-            Turno.creado_en < ahora - PLAZO_SENA,
+            # cada turno guarda su plazo: make_interval(años, meses, semanas, días, horas, minutos)
+            Turno.creado_en + func.make_interval(0, 0, 0, 0, 0, Turno.plazo_sena) < ahora,
         )
         .values(estado=EstadoTurno.CANCELADO, cancelado_en=ahora,
             motivo_cancelacion="vencido")    
