@@ -70,6 +70,11 @@
     <p>Este turno ya no está reservado.</p>
   {% endif %}
 
+  {% if movible %}
+    <p><a href="{{ url_for('reservas.mover', codigo=turno.codigo_reserva) }}">¿Cambió el horario? Mové tu turno</a><br>
+      <small>Una sola vez y hasta 6 horas antes. No perdés la seña.</small></p>
+  {% endif %}
+
   <footer class="pie-ticket">
     <span>Código <b class="codigo-chico">{{ turno.codigo_reserva }}</b></span>
     {% if estado == 'PENDIENTE_SENA' %}

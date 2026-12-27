@@ -5,6 +5,7 @@ from flask_login import login_required
  
 from app import db
 from app.disponibilidad import cancelar_vencidos, generar_fijos
+from app.mover import horas_para_mover, leer_fecha, leer_hora, mover_turno, precio_al_mover
 from app.models import Cancha, EstadoTurno, HorarioAtencion, TipoCancha, Turno
 from app.tiempo import ahora_local
 from sqlalchemy.exc import IntegrityError
@@ -70,6 +71,7 @@ def ver():
         "agenda/dia.html", fecha=fecha, canchas=canchas, tipos=tipos, tipo=tipo,
         anterior=fecha - timedelta(days=1), siguiente=fecha + timedelta(days=1),
         horas=horas, ocupados=ocupados, transiciones=TRANSICIONES,
+        hoy=ahora_local().date(),
     )
  
  
@@ -118,6 +120,30 @@ def registrar_pago(turno_id):
         db.session.commit()
     return volver_a_agenda(turno.fecha, turno.cancha_id)
  
+
+@bp.route("/turno/<int:turno_id>/mover", methods=["GET", "POST"])
+@login_required
+def mover(turno_id):
+    """El admin pasa el turno a otro horario, hasta el mismo día del turno."""
+    turno = db.get_or_404(Turno, turno_id)
+    if turno.estado == EstadoTurno.CANCELADO or turno.fecha < ahora_local().date():
+        flash("Ese turno está cancelado o ya pasó: no se puede mover.")
+        return volver_a_agenda(turno.fecha, turno.cancha_id)
+    fecha = leer_fecha(request.values.get("fecha", ""), turno.fecha)
+
+    if request.method == "POST":
+        hora = leer_hora(request.form.get("hora", ""))
+        if hora and mover_turno(turno, fecha, hora):
+            flash(f"Turno movido al {fecha:%d/%m} a las {hora:%H:%M}.")
+            return volver_a_agenda(turno.fecha, turno.cancha_id, abrir=turno.id)
+        flash("Ese horario no está disponible. Elegí otro.")
+        return redirect(url_for("agenda.mover", turno_id=turno.id, fecha=fecha))
+
+    horas = [(h, precio_al_mover(turno, h)) for h in horas_para_mover(turno, fecha)]
+    return render_template("mover.html", turno=turno, fecha=fecha, horas=horas,
+                           cancha=db.session.get(Cancha, turno.cancha_id))
+
+
 @bp.route("/buscar")
 @login_required
 def buscar():

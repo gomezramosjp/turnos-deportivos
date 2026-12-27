@@ -5,7 +5,8 @@ from flask import Blueprint, flash, render_template, request, redirect, url_for,
 from app import db, limiter
 from app.disponibilidad import horas_disponibles,  libres_por_tipo, cancelar_vencidos
 from app.models import Cancha, Turno, EstadoTurno, TipoCancha
-from app.tiempo import ahora_local, turno_empezado
+from app.mover import horas_para_mover, leer_fecha, leer_hora, mover_turno, precio_al_mover
+from app.tiempo import ahora_local, puede_cancelar, turno_empezado
 from app.pagos import crear_link_pago, link_vigente
 from app.validaciones import limpiar_nombre, limpiar_telefono
 from app.pagos import confirmar_pago
@@ -15,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 bp = Blueprint("reservas", __name__, url_prefix="/reservar")
 
 CANCELABLES = (EstadoTurno.PENDIENTE_SENA,)
+MOVIBLES = (EstadoTurno.SENADO, EstadoTurno.PAGADO)
 MAX_PENDIENTES = 2
 DIAS_CORTOS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
 DIAS_A_MOSTRAR = 7
@@ -194,7 +196,43 @@ def confirmado(codigo):
     estado_mp = confirmar_pago(turno)
     recien_senado = estado_mp == "processed" or request.args.get("ok") == "1"
     cancha = db.session.get(Cancha, turno.cancha_id)
-    return render_template("reservas/confirmado.html", turno=turno, cancha=cancha, recien_senado=recien_senado, estado_mp=estado_mp)
+    return render_template("reservas/confirmado.html", turno=turno, cancha=cancha, recien_senado=recien_senado, estado_mp=estado_mp,
+                           movible=puede_mover(turno))
+
+def puede_mover(turno):
+    """El cliente mueve una sola vez, con la seña paga y hasta 6 horas antes."""
+    return (turno.estado in MOVIBLES
+            and not turno.movido_por_cliente
+            and puede_cancelar(turno.fecha, turno.hora_inicio))
+
+
+@bp.route("/mover/<codigo>", methods=["GET", "POST"])
+def mover(codigo):
+    """El cliente pasa su turno a otro horario y conserva la seña."""
+    turno = db.first_or_404(db.select(Turno).where(Turno.codigo_reserva == codigo))
+    if not puede_mover(turno):
+        flash("Este turno ya no se puede mover online. Comunicate con el complejo.")
+        return redirect(url_for("reservas.confirmado", codigo=codigo))
+
+    hoy = ahora_local().date()
+    dias = [hoy + timedelta(days=i) for i in range(DIAS_A_MOSTRAR)]
+    fecha = leer_fecha(request.values.get("fecha", ""), turno.fecha)
+    if fecha not in dias:
+        fecha = hoy
+
+    if request.method == "POST":
+        hora = leer_hora(request.form.get("hora", ""))
+        if hora and mover_turno(turno, fecha, hora, por_cliente=True):
+            flash("¡Listo! Movimos tu turno y tu seña sigue valiendo.")
+            return redirect(url_for("reservas.confirmado", codigo=codigo))
+        flash("Ese horario no está disponible. Elegí otro.")
+        return redirect(url_for("reservas.mover", codigo=codigo, fecha=fecha))
+
+    horas = [(h, precio_al_mover(turno, h)) for h in horas_para_mover(turno, fecha)]
+    return render_template("mover.html", turno=turno, fecha=fecha, horas=horas,
+                           cancha=db.session.get(Cancha, turno.cancha_id),
+                           dias=[(d, etiqueta_dia(d, hoy)) for d in dias])
+
 
 @bp.route("/corregir/<codigo>", methods=["POST"])
 def corregir(codigo):

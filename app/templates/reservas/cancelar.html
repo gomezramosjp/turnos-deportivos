@@ -3,7 +3,7 @@
 {% block clase_body %}cesped{% endblock %}
 {% block contenido %}
 <article class="tarjeta-reserva">
-  <h1>Cancelar reserva</h1>
+  <h1>Tu reserva</h1>
   <form method="get">
     <label>Código de reserva
       <input type="text" name="codigo" value="{{ codigo }}" maxlength="12" required>
@@ -22,6 +22,7 @@
       </form>
     {% elif turno.estado.value != "CANCELADO" %}
       <p class="aviso">Esta reserva ya no se puede cancelar online. Comunicate con el complejo.</p>
+      <p class="centrado"><a href="{{ url_for('reservas.confirmado', codigo=turno.codigo_reserva) }}">Ver o mover mi turno</a></p>
     {% endif %}
   {% endif %}
   <footer class="centrado">

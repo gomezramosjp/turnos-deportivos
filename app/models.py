@@ -134,6 +134,8 @@ class Turno(db.Model):
     motivo_cancelacion: Mapped[Optional[str]] = mapped_column(String(10))
     mp_order_id: Mapped[Optional[str]] = mapped_column(String(64))
     turno_fijo_id: Mapped[Optional[int]] = mapped_column(ForeignKey("turnos_fijos.id"))
+    movido_por_cliente: Mapped[bool] = mapped_column(default=False, server_default="false")
+
 
     __table_args__ = (
         Index(

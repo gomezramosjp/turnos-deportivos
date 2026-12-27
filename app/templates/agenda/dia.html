@@ -131,6 +131,9 @@
     </form>
     {% endif %}
  
+    {% if t.movido_por_cliente %}<p><small>El cliente movió este turno desde la web.</small></p>{% endif %}
+    {% if t.fecha >= hoy %}<p><a href="{{ url_for('agenda.mover', turno_id=t.id) }}">Mover a otro horario</a></p>{% endif %}
+
     <form method="post" action="{{ url_for('agenda.cambiar_estado', turno_id=t.id) }}" class="acciones">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
        {% set textos = {

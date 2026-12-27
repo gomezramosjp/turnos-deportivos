@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titulo %}Mover turno - {{ config.NOMBRE_COMPLEJO }}{% endblock %}
+{% block clase_body %}cesped{% endblock %}
+{% block contenido %}
+<article class="tarjeta-reserva">
+  <h1>Mover turno</h1>
+  <p class="bajada">{{ turno.nombre_cliente }}, ahora: <strong>{{ turno.fecha.strftime("%d/%m") }}
+    a las {{ turno.hora_inicio.strftime("%H:%M") }}</strong> en {{ cancha.nombre }}.
+    {% if turno.monto_pagado %}Lo pagado ({{ turno.monto_pagado | pesos }}) se mantiene.{% endif %}</p>
+
+  {# El cliente ve las píldoras de 7 días; el admin (sin dias) elige cualquier fecha #}
+  {% if dias %}
+  <div class="pildoras dias" data-param="fecha">
+    <span class="indicador"></span>
+    {% for dia, etiqueta in dias %}
+      <a href="{{ url_for('reservas.mover', codigo=turno.codigo_reserva, fecha=dia) }}"
+         class="pildora {% if dia == fecha %}activa{% endif %}">{{ etiqueta }}</a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <form method="get">
+    <input type="date" name="fecha" value="{{ fecha }}" onchange="this.form.submit()" aria-label="Elegir fecha">
+  </form>
+  {% endif %}
+
+  <div id="zona-horarios">
+    {% if horas %}
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="fecha" value="{{ fecha }}">
+        <div class="horarios">
+          {% for h, precio in horas %}
+            <button name="hora" value="{{ h.strftime('%H:%M') }}" class="outline"
+                    onclick="return confirm('¿Mover el turno al {{ fecha.strftime('%d/%m') }} a las {{ h.strftime('%H:%M') }}? Precio {{ precio | pesos }}, resta {{ (precio - turno.monto_pagado) | pesos }}.')">
+              {{ h.strftime("%H:%M") }}<br><small>{{ precio | pesos }}</small>
+            </button>
+          {% endfor %}
+        </div>
+      </form>
+    {% elif turno.turno_fijo_id and fecha != turno.fecha %}
+      <p>Es un turno fijo semanal: solo se puede mover de hora dentro del mismo día.</p>
+    {% else %}
+      <p>No quedan horarios libres ese día. Probá con otro.</p>
+    {% endif %}
+  </div>
+</article>
+{% endblock %}

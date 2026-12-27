@@ -15,7 +15,7 @@ Aplicación web para reservar canchas de fútbol 5, fútbol 7 o pádel. El clien
 **Para el cliente**
 - Reserva sin registrarse: elige tipo de cancha, día y horario, y el sistema le asigna una cancha libre.
 - Seña online con Mercado Pago. Si no paga dentro del plazo, el turno se libera.
-- Código de reserva para consultar el turno o cancelarlo mientras no esté señado.
+- Código de reserva para consultar el turno, moverlo a otro horario sin perder la seña o cancelarlo mientras no esté señado.
 - Aviso al complejo por WhatsApp.
 
 **Para el administrador**
