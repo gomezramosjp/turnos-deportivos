@@ -2,8 +2,10 @@
 {% block titulo %}Cancelar reserva - {{ complejo.nombre }}{% endblock %}
 {% block clase_body %}cesped{% endblock %}
 {% block contenido %}
+{% include "reservas/_mis_turnos.html" %}
 <article class="tarjeta-reserva">
-  <h1>Tu reserva</h1>
+  <h1>{{ "Buscar otra reserva" if mis_turnos else "Tu reserva" }}</h1>
+  <p class="bajada">Con el código que aparece en tu ticket podés verla, moverla o cancelarla.</p>
   <form method="get">
     <label>Código de reserva
       <input type="text" name="codigo" value="{{ codigo }}" maxlength="12" required>

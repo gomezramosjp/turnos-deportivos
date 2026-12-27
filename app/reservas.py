@@ -50,7 +50,8 @@ def cancelar():
         return redirect(url_for("reservas.cancelar", codigo=codigo))
 
     return render_template("reservas/cancelar.html", codigo=codigo,
-                           turno=turno, cancha=cancha, cancelable=cancelable)
+                           turno=turno, cancha=cancha, cancelable=cancelable,
+                           mis_turnos=turnos_recordados())
 
 
 def pendientes_de(telefono):

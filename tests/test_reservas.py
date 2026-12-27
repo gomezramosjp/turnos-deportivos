@@ -46,7 +46,9 @@ def test_la_portada_recuerda_el_turno_en_ese_navegador(app, cliente, tipo, manan
     assert "Expires=" in respuesta.headers["Set-Cookie"]   # sobrevive al cierre del navegador
     codigo = db.session.scalar(db.select(Turno.codigo_reserva))
     assert codigo in cliente.get("/reservar/").text
+    assert codigo in cliente.get("/reservar/cancelar").text         # "¿Ya reservaste?"
     assert codigo not in app.test_client().get("/reservar/").text   # otro navegador
+    assert codigo not in app.test_client().get("/reservar/cancelar").text
 
 
 def test_la_portada_no_muestra_un_turno_cancelado(cliente, tipo, manana):
