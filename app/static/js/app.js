@@ -14,6 +14,9 @@ document.querySelectorAll("form.con-envio").forEach(function (form) {
     boton.disabled = true;
   });
 });
+// Con mouse, el cursor ya espera en Nombre. En el celular no, porque abriría el teclado
+var campoNombre = document.querySelector(".datos [name=nombre]");
+if (campoNombre && matchMedia("(hover: hover) and (pointer: fine)").matches) campoNombre.focus();
 // Al volver con "atrás", se restablece el botón
 window.addEventListener("pageshow", function (evento) {
   if (!evento.persisted) return;
@@ -67,6 +70,11 @@ function moverIndicador(fila, animar) {
   indicador.style.top = activa.offsetTop + "px";
   indicador.style.width = activa.offsetWidth + "px";
   indicador.style.height = activa.offsetHeight + "px";
+  // En el celular la fila se desliza: la opción elegida queda a la vista, en el centro
+  fila.scrollTo({
+    left: activa.offsetLeft - (fila.clientWidth - activa.offsetWidth) / 2,
+    behavior: animar ? "smooth" : "auto"
+  });
 }
  
 // "Otra fecha": va a la misma página con el día elegido en el calendario

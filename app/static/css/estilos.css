@@ -26,18 +26,53 @@ nav strong {
   font-size: 1.4rem;
 }
 
-/* El complejo: chico debajo de la marca en el panel, grande en las páginas del cliente */
+/* El complejo, chico debajo de la marca (panel) */
 .complejo-admin {
   display: block;
   color: var(--pico-muted-color);
 }
+
+/* ---------- Franja verde con el complejo (páginas del jugador) ---------- */
+.franja {
+  padding-bottom: 4.5rem;
+  background: linear-gradient(100deg, #10330f 25%, #1d5a1c 75%);   /* el verde de la portada */
+  color: #fff;
+}
+.franja .container { max-width: 960px; }
+.franja nav a { color: #fff; }
+.franja .marca-franja {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: "Oswald", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 500;
+  text-decoration: none;
+}
 .complejo-titulo {
-  margin: 0.5rem 0 1rem;
+  margin: 0.5rem 0 0;
+  color: #fff;
   text-align: center;
   font-family: "Oswald", sans-serif;
-  font-size: 1.8rem;
+  font-size: clamp(2rem, 5vw, 2.75rem);
   font-weight: 700;
   line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+/* Lo primero de la página se apoya sobre la franja */
+.franja + main { margin-top: -3rem; padding-top: 0; }
+.franja + main > :first-child { margin-top: 0; }
+.franja + main > .tarjeta-reserva,
+.franja + main > .ticket { border-top: 0; }
+.franja + main > article { border-radius: 12px; overflow: hidden; }
+.franja + main > .tarjeta-reserva { padding-top: 1.5rem; }
+/* La barra de desplazamiento siempre a la vista, para que el verde llegue hasta ella */
+html:has(.franja) { overflow-y: scroll; scrollbar-gutter: auto; }
+
+@media (max-width: 768px) {
+  .franja { padding-bottom: 3.75rem; background: linear-gradient(#10330f, #1d5a1c); }
+  .complejo-titulo { margin-top: 0; }
+  .franja + main { margin-top: -2.5rem; }
 }
 
 .horarios {
@@ -618,8 +653,6 @@ body > main { flex: 1; }
 }
 .cuenta-regresiva { font-variant-numeric: tabular-nums; }  /* evita que el ancho cambie con cada segundo */
  
-.resumen { margin-bottom: 1rem; }
-.monto   { font-size: 1.25rem; margin-bottom: 0.75rem; }
 .ticket .aviso {
   background: none;
   border: 0;
@@ -864,11 +897,62 @@ input[type="tel"].celular-largo {
   .otra-fecha:not(.activa) span { display: none; }   /* en el celular, solo el ícono */
 }
 
-/* Reservar: la frase del título y cuánto se paga ahora y cuánto después */
+/* Reservar: la frase del título */
 .destacado { color: var(--pico-primary); }
-.desglose { margin: 0 0 1.5rem; padding: 0.25rem 1rem; background: #f4f5f7; border-radius: 10px; }
-.desglose div { display: flex; justify-content: space-between; padding: 0.6rem 0; }
-.desglose div + div { border-top: 1px solid #e2e5ea; }
+
+/* Confirmar la reserva: los datos a la izquierda y el turno a la derecha */
+.franja + main > .confirmar { display: grid; grid-template-columns: 1.25fr 1fr; padding: 0; }
+.confirmar .datos { order: -1; margin: 0; padding: 2rem; }
+.tu-turno { background: #eef5e6; }   /* el verde claro de la portada */
+.confirmar .tu-turno { margin: 0; padding: 2rem; }
+.confirmar h1 { margin-bottom: 1.5rem; font-size: 1.7rem; }
+.confirmar h2 { margin-bottom: 0.75rem; color: #55615a; font-size: 1rem; }
+.cuando { margin-bottom: 1rem; }
+.cuando strong { display: block; font-size: 1.3rem; line-height: 1.3; }
+
+/* Campos blancos con borde marcado: se ve enseguida dónde escribir */
+.datos label { margin-bottom: 1.25rem; font-weight: 600; }
+.datos label small { margin-left: 0.25rem; color: #55615a; font-weight: 400; }
+.datos input:not([type="hidden"]) {
+  margin: 0.4rem 0 0;
+  background-color: #fff;
+  border: 2px solid #7d8a82;
+  border-radius: 8px;
+  font-weight: 400;
+}
+.datos input:focus { border-color: var(--pico-primary); }
+.datos input::placeholder { color: #9aa39d; }
+.datos button { width: 100%; margin: 0.5rem 0 0; border-radius: 8px; font-size: 1.1rem; font-weight: 600; }
+
+.desglose { margin: 0; }
+.desglose div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid #d3dfc8; }
 .desglose dt, .desglose dd { margin: 0; font-weight: 400; }
 .desglose dd { font-variant-numeric: tabular-nums; }
-.desglose .total dt, .desglose .total dd { font-weight: 700; color: var(--pico-primary); }
+.desglose .total dt, .desglose .total dd { color: #2c6d0d; font-weight: 700; }
+.desglose .total dd { font-size: 1.4rem; }
+
+/* Ticket: el turno va de borde a borde, con los mismos colores */
+.ticket header { margin-bottom: 0; padding-block: 1.5rem 1.25rem; background: #fff; border-bottom: 0; }
+.ticket header h1 { margin: 0; }
+.ticket .tu-turno {
+  margin: 0 calc(var(--pico-block-spacing-horizontal) * -1) 1.25rem;
+  padding: 1.25rem var(--pico-block-spacing-horizontal) 0.75rem;
+  text-align: left;
+}
+.ticket .cuando { display: block; margin-bottom: 0.75rem; }
+.ticket .cuando:last-child { margin-bottom: 0.5rem; }
+.ticket .cuando strong { font-size: 1.3rem; }
+.opciones { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; }
+.opciones [role="button"] { flex: 1 1 auto; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 600; }
+.nota { margin: 0.75rem 0 0; color: #55615a; font-size: 0.85rem; }
+
+@media (max-width: 768px) {
+  .franja + main > .confirmar { grid-template-columns: 1fr; }
+  .confirmar .datos { order: 0; padding: 1.25rem 1rem 1.5rem; }
+  .confirmar .tu-turno { padding: 1rem; }
+  .confirmar h1 { margin-bottom: 1rem; font-size: 1.5rem; }
+  .confirmar h2 { display: none; }
+  .cuando { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.5rem; }
+  .cuando strong { font-size: 1.1rem; }
+  .desglose div { padding: 0.35rem 0; }
+}

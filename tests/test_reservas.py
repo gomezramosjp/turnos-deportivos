@@ -59,3 +59,10 @@ def test_la_portada_no_muestra_un_turno_cancelado(cliente, tipo, manana):
     codigo = db.session.scalar(db.select(Turno.codigo_reserva))
     cliente.post(f"/complejo-demo/cancelar?codigo={codigo}")
     assert codigo not in cliente.get("/complejo-demo/").text
+
+
+def test_un_error_no_borra_lo_que_ya_se_escribio(cliente, tipo, manana):
+    pagina = cliente.post(f"/complejo-demo/nuevo?tipo_id={tipo.id}&fecha={manana}&hora=20:00",
+                          data={"nombre": "Martín Gómez", "telefono": "123"}).text
+    assert "Celular inválido" in pagina
+    assert 'value="Martín Gómez"' in pagina and 'value="123"' in pagina

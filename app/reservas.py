@@ -4,6 +4,7 @@ from flask import Blueprint, current_app, flash, g, render_template, request, re
 
 from app import db, limiter
 from app.disponibilidad import horas_disponibles,  libres_por_tipo, cancelar_vencidos
+from app.horarios import DIAS
 from app.models import Complejo, Cancha, CuentaMP, Turno, EstadoTurno, TipoCancha
 from app.mover import horas_para_mover, leer_fecha, leer_hora, mover_turno, precio_al_mover
 from app.propios import buscar_propio, es_propio
@@ -224,7 +225,8 @@ def nuevo():
                     return redirect(url_for("reservas.confirmado", codigo=turno.codigo_reserva))
             flash("Alguien reservó ese horario recién. Elegí otro.")
             return redirect(url_for("reservas.elegir"))
-    return render_template("reservas/nuevo.html", tipo=tipo, fecha=fecha, hora=hora, precio=tipo.precio_para(hora))
+    return render_template("reservas/nuevo.html", tipo=tipo, fecha=fecha, hora=hora,
+                           dia=DIAS[fecha.weekday()], precio=tipo.precio_para(hora))
 
 
 @bp.route("/reservar/confirmado/<codigo>")
@@ -235,6 +237,7 @@ def confirmado(codigo):
     recien_senado = estado_mp == "processed" or request.args.get("ok") == "1"
     cancha = db.session.get(Cancha, turno.cancha_id)
     return render_template("reservas/confirmado.html", turno=turno, cancha=cancha, recien_senado=recien_senado, estado_mp=estado_mp,
+                           dia=DIAS[turno.fecha.weekday()],
                            cobra_online=db.session.get(CuentaMP, cancha.complejo_id) is not None,
                            movible=puede_mover(turno),
                            horas_mover=Complejo.actual().horas_mover)

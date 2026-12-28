@@ -27,7 +27,25 @@
 {% set pagina_cliente = request.blueprint == 'reservas' %}
 {% set menu_admin = current_user.is_authenticated and not pagina_cliente %}
 <body class="{% block clase_body %}{% endblock %}">
+  {% if pagina_cliente %}
+  <header class="franja">
+    <div class="container">
+      <nav>
+        <ul><li>
+          <a class="marca-franja" href="{{ url_for('reservas.elegir') }}">
+            <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="24" height="24">{{ marca }}
+          </a>
+        </li></ul>
+        {% if current_user.is_authenticated %}
+        <ul><li><a href="{{ url_for('auth.panel') }}">Volver al panel</a></li></ul>
+        {% endif %}
+      </nav>
+      <p class="complejo-titulo">{{ complejo.nombre }}</p>
+    </div>
+  </header>
+  {% endif %}
   <main class="container">
+    {% if not pagina_cliente %}
     <nav>
       <ul><li>
         <a href="{{ url_for('auth.panel') if menu_admin else url_for('reservas.elegir') }}"><strong>{{ marca }}</strong></a>
@@ -64,14 +82,9 @@
             <button type="submit" class="salir" title="Cerrar sesión de {{ current_user.usuario }}">Salir</button>
           </form>
         </li>
-      </ul>      
-      {% elif current_user.is_authenticated %}
-      <ul><li><a href="{{ url_for('auth.panel') }}">Volver al panel</a></li></ul>
+      </ul>
       {% endif %}
     </nav>
-
-    {% if pagina_cliente %}
-      <p class="complejo-titulo">{{ complejo.nombre }}</p>
     {% endif %}
 
     {% for tipo, mensaje in get_flashed_messages(with_categories=true) %}

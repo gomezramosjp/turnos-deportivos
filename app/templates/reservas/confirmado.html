@@ -21,10 +21,25 @@
     {% endif %}
   </header>
 
-  <p class="resumen">
-    <strong>{{ cancha.nombre }}</strong> · {{ cancha.tipo.nombre }}<br>
-    {{ turno.fecha.strftime("%d/%m/%Y") }} · {{ turno.hora_inicio.strftime("%H:%M") }} hs
-  </p>
+  {# Lo que se paga ahora o falta pagar va último y resaltado #}
+  <section class="tu-turno">
+    <p class="cuando"><strong>{{ dia }} {{ turno.fecha.strftime("%d/%m") }}, {{ turno.hora_inicio.strftime("%H:%M") }} hs</strong>
+      <span>{{ cancha.nombre }} · {{ cancha.tipo.nombre }}</span></p>
+    {% if estado != 'CANCELADO' %}
+    <dl class="desglose">
+      <div><dt>Valor del turno</dt><dd>{{ turno.precio | pesos }}</dd></div>
+      {% if estado == 'PENDIENTE_SENA' %}
+      <div><dt>Pagás en la cancha</dt><dd>{{ (turno.precio - turno.monto_sena) | pesos }}</dd></div>
+      <div class="total"><dt>Seña para asegurarlo</dt><dd>{{ turno.monto_sena | pesos }}</dd></div>
+      {% elif estado == 'PAGADO' %}
+      <div class="total"><dt>Pagaste</dt><dd>{{ turno.monto_pagado | pesos }}</dd></div>
+      {% else %}
+      {% if turno.monto_pagado %}<div><dt>Ya pagaste</dt><dd>{{ turno.monto_pagado | pesos }}</dd></div>{% endif %}
+      <div class="total"><dt>Pagás en la cancha</dt><dd>{{ turno.resta | pesos }}</dd></div>
+      {% endif %}
+    </dl>
+    {% endif %}
+  </section>
 
   {% if estado == 'PENDIENTE_SENA' %}
     {% if estado_mp == 'processing' %}
@@ -32,9 +47,6 @@
     {% elif turno.mp_order_id %}
     <p class="aviso">No recibimos tu pago. Podés intentar de nuevo.</p>
     {% endif %}
-   
-    <p class="monto">Seña <strong>{{ turno.monto_sena | pesos }}</strong></p>
-
     {% if estado_mp != 'processing' and cobra_online %}
         <a class="boton-mp" href="{{ url_for('reservas.pagar', codigo=turno.codigo_reserva) }}">
             <img src="{{ url_for('static', filename='img/mercadopago.svg') }}" alt="Pagar con Mercado Pago">
@@ -63,26 +75,28 @@
       </form>
     </details>
 
-  {% elif estado == 'CONFIRMADO' %}
-    <p>Abonás <strong>{{ turno.resta | pesos }}</strong> en el complejo. ¡Te esperamos!</p>
-  {% elif estado == 'SENADO' %}
-    <p>Pagaste {{ turno.monto_pagado | pesos }}. Resta <strong>{{ turno.resta | pesos }}</strong> en el complejo.</p>
-  {% elif estado == 'PAGADO' %}
-    <p>No tenés nada pendiente. ¡Te esperamos!</p>
-  {% else %}
+  {% elif estado == 'CANCELADO' %}
     <p>Este turno ya no está reservado.</p>
-  {% endif %}
-
-  {% if movible %}
-    <p><a href="{{ url_for('reservas.mover', codigo=turno.codigo_reserva) }}">¿Cambió el horario? Mové tu turno</a><br>
-      <small>Una sola vez y hasta
-        {%- if horas_mover %} {{ horas_mover }} {{ 'hora' if horas_mover == 1 else 'horas' }} antes{% else %} que empiece{% endif %}. No perdés la seña.</small></p>
   {% endif %}
 
   {% if estado != 'CANCELADO' %}
     {% set guardar = "Mi turno en " ~ complejo.nombre ~ ": " ~ turno.fecha.strftime("%d/%m") ~ " a las " ~ turno.hora_inicio.strftime("%H:%M") ~ ". " ~ url_for('reservas.confirmado', codigo=turno.codigo_reserva, _external=True) %}
-    <p><a href="https://wa.me/?text={{ guardar | urlencode }}" target="_blank" rel="noopener">Guardar en WhatsApp</a><br>
-      <small>Quien tenga el link puede ver y cambiar tu turno.</small></p>
+    {# Mientras falta la seña, el único botón es el de pagar #}
+    {% if estado == 'PENDIENTE_SENA' %}
+    <p class="nota"><a href="https://wa.me/?text={{ guardar | urlencode }}" target="_blank" rel="noopener">Guardar en WhatsApp</a><br>
+      Quien tenga el link puede ver y cambiar tu turno.</p>
+    {% else %}
+    <div class="opciones">
+      {% if movible %}
+      <a role="button" class="outline" href="{{ url_for('reservas.mover', codigo=turno.codigo_reserva) }}">Mové tu turno</a>
+      {% endif %}
+      <a role="button" class="outline" href="https://wa.me/?text={{ guardar | urlencode }}" target="_blank" rel="noopener">Guardar en WhatsApp</a>
+    </div>
+    <p class="nota">
+      {% if movible %}Podés moverlo una sola vez y hasta
+        {%- if horas_mover %} {{ horas_mover }} {{ 'hora' if horas_mover == 1 else 'horas' }} antes{% else %} que empiece{% endif %}, sin perder la seña.<br>{% endif %}
+      Quien tenga el link puede ver y cambiar tu turno.</p>
+    {% endif %}
   {% endif %}
 
   <footer class="pie-ticket">
