@@ -46,4 +46,43 @@
     <a href="{{ url_for('tipos.nuevo') }}" role="button">Cargar el primero</a>
   </article>
   {% endif %}
+
+  {% if tipos %}
+  <div class="encabezado">
+    <h2>Precios especiales</h2>
+    <a href="{{ url_for('tipos.nuevo_especial') }}" role="button">+ Nuevo precio especial</a>
+  </div>
+  {% if especiales %}
+  <article>
+  <div class="overflow-auto">
+  <table class="striped tabla-movil">
+    <thead>
+      <tr><th>Tipo</th><th>Cuándo</th><th>Precio</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for e in especiales %}
+      <tr>
+        <td><strong>{{ e.tipo.nombre }}</strong></td>
+        <td>{{ dias[e.dia_semana] }} de {{ e.hora_desde }} a {{ e.hora_hasta }} h</td>
+        <td><strong>{{ e.precio | pesos }}</strong>
+          {% for normal in e.precios_normales %}<s>{{ normal | pesos }}</s> {% endfor %}</td>
+        <td>
+          <div class="acciones">
+            <a href="{{ url_for('tipos.editar_especial', id=e.id) }}" role="button" class="outline">Editar</a>
+            <form method="post" action="{{ url_for('tipos.quitar_especial', id=e.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="secondary outline" onclick="return confirm('¿Quitar este precio especial?')">Quitar</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  </article>
+  {% else %}
+  <p class="bajada">¿Un horario te queda vacío? Bajale el precio solo ese día y a esa hora.</p>
+  {% endif %}
+  {% endif %}
 {% endblock %}

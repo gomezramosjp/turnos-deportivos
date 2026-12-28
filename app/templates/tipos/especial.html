@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block titulo %}Precio especial - {{ complejo.nombre }}{% endblock %}
+{% block contenido %}
+  <h1>{{ "Editar" if especial else "Nuevo" }} precio especial</h1>
+  <p class="bajada">Vale para las reservas nuevas de todas las semanas. La seña no cambia
+    y los turnos ya reservados mantienen su precio.</p>
+  {# Si el POST falló, conserva lo ingresado; si no, muestra lo guardado #}
+  {% macro valor(campo) %}{{ request.form.get(campo, especial[campo] if especial else "") }}{% endmacro %}
+  {% macro horas(campo, desde, hasta) %}
+    {% set elegida = valor(campo) %}
+    <select name="{{ campo }}" required>
+      <option value="">Elegí</option>
+      {% for h in range(desde, hasta + 1) %}
+        <option value="{{ h }}" {% if h | string == elegida | string %}selected{% endif %}>{{ "%02d:00" % h }}</option>
+      {% endfor %}
+    </select>
+  {% endmacro %}
+  <article>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="grid">
+      <label>Tipo de cancha
+        <select name="tipo_id" required>
+          {% for t in tipos %}
+            <option value="{{ t.id }}" {% if t.id | string == valor("tipo_id") | string %}selected{% endif %}>{{ t.nombre }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Día
+        <select name="dia_semana" required>
+          <option value="">Elegí</option>
+          {% for d in dias %}
+            <option value="{{ loop.index0 }}" {% if loop.index0 | string == valor("dia_semana") | string %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <div class="grid">
+      <label>Desde las {{ horas("hora_desde", 0, 23) }}</label>
+      <label>Hasta las {{ horas("hora_hasta", 1, 24) }}</label>
+      <label>Precio por hora
+        <input type="number" name="precio" required min="1" step="1"
+               value="{{ request.form.get('precio', especial.precio | int if especial else '') }}">
+      </label>
+    </div>
+    <button type="submit">Guardar</button>
+  </form>
+  </article>
+  <a href="{{ url_for('tipos.listar') }}">Volver</a>
+{% endblock %}

@@ -1,17 +1,17 @@
 """Consultas limitadas al complejo actual: un dueño nunca ve lo de otro."""
 from app import db
-from app.models import Cancha, Complejo, TipoCancha, Turno, TurnoFijo
+from app.models import Cancha, Complejo, PrecioEspecial, TipoCancha, Turno, TurnoFijo
 
 
 def es_propio(modelo):
     """Condición para el where: solo las filas del complejo actual."""
     complejo_id = Complejo.actual().id
-    # Turnos y fijos no guardan el complejo: llegan por su cancha o su tipo
+    # Turnos, fijos y precios especiales no guardan el complejo: llegan por su cancha o su tipo
     if modelo is Turno:
         return Turno.cancha_id.in_(
             db.select(Cancha.id).where(Cancha.complejo_id == complejo_id))
-    if modelo is TurnoFijo:
-        return TurnoFijo.tipo_id.in_(
+    if modelo in (TurnoFijo, PrecioEspecial):
+        return modelo.tipo_id.in_(
             db.select(TipoCancha.id).where(TipoCancha.complejo_id == complejo_id))
     return modelo.complejo_id == complejo_id
 

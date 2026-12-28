@@ -118,7 +118,7 @@ def crear_turno_fijo(fijo, fecha):
             nombre_cliente=fijo.nombre_cliente,
             telefono_cliente=fijo.telefono_cliente,
             codigo_reserva=generar_codigo(),
-            precio=fijo.tipo.precio_para(fijo.hora_inicio),
+            precio=fijo.tipo.precio_para(fecha, fijo.hora_inicio),
             monto_sena=fijo.tipo.monto_sena, monto_pagado=0,
             estado=EstadoTurno.CONFIRMADO, turno_fijo_id=fijo.id,
         ))

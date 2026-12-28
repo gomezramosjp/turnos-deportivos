@@ -60,6 +60,10 @@ class TipoCancha(db.Model):
     precio_luz: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2))
     hora_luz: Mapped[Optional[int]] = mapped_column(SmallInteger)
 
+    especiales: Mapped[list["PrecioEspecial"]] = relationship(
+        back_populates="tipo",
+        order_by="PrecioEspecial.dia_semana, PrecioEspecial.hora_desde")
+
     __table_args__ = (
         UniqueConstraint("complejo_id", "nombre", name="uq_tipo_complejo_nombre"),
         CheckConstraint("precio_hora > 0", name="ck_tipo_precio_positivo"),
@@ -69,11 +73,51 @@ class TipoCancha(db.Model):
         CheckConstraint("precio_luz >= monto_sena", name="ck_tipo_sena_valida_luz"),
     )
 
-    def precio_para(self, hora):
-        """Precio del turno que empieza a esa hora (un time)."""
+    def precio_normal(self, hora):
+        """Precio de lista del turno que empieza a esa hora (un time), sin precios especiales."""
         if self.hora_luz is not None and hora.hour >= self.hora_luz:
             return self.precio_luz
         return self.precio_hora
+
+    def precio_para(self, fecha, hora):
+        """Lo que se cobra ese día a esa hora: el precio especial, si hay uno, o el normal."""
+        precio = self.precio_normal(hora)
+        for especial in self.especiales:
+            if especial.toca_el(fecha, hora):
+                precio = min(precio, especial.precio)   # un especial nunca encarece el turno
+        return precio
+
+
+class PrecioEspecial(db.Model):
+    """Precio rebajado de un tipo de cancha, un día de la semana y en una franja horaria."""
+    __tablename__ = "precios_especiales"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tipo_id: Mapped[int] = mapped_column(ForeignKey("tipos_cancha.id"))
+    dia_semana: Mapped[int] = mapped_column(SmallInteger)
+    hora_desde: Mapped[int] = mapped_column(SmallInteger)
+    hora_hasta: Mapped[int] = mapped_column(SmallInteger)   # no incluida: de 15 a 16 es solo el turno de las 15
+    precio: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    tipo: Mapped["TipoCancha"] = relationship(back_populates="especiales")
+
+    __table_args__ = (
+        CheckConstraint("dia_semana BETWEEN 0 AND 6", name="ck_especial_dia_valido"),
+        CheckConstraint("hora_desde >= 0 AND hora_desde < hora_hasta AND hora_hasta <= 24",
+                        name="ck_especial_franja_valida"),
+        CheckConstraint("precio > 0", name="ck_especial_precio_positivo"),
+    )
+
+    def toca_el(self, fecha, hora):
+        """True si el turno de ese día y esa hora lleva este precio."""
+        return (fecha.weekday() == self.dia_semana
+                and self.hora_desde <= hora.hour < self.hora_hasta)
+
+    @property
+    def precios_normales(self):
+        """Los precios de lista de la franja: son dos si en el medio se prende la luz."""
+        return sorted({self.tipo.precio_normal(time(h))
+                       for h in range(self.hora_desde, self.hora_hasta)})
+
 
 class Cancha(db.Model):
     __tablename__ = "canchas"

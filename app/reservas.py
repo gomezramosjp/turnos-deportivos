@@ -212,7 +212,7 @@ def nuevo():
                     cancha_id=cancha_id, fecha=fecha, hora_inicio=hora,
                     nombre_cliente=nombre, telefono_cliente=telefono,
                     codigo_reserva=generar_codigo(),
-                    precio=tipo.precio_para(hora), monto_sena=tipo.monto_sena,
+                    precio=tipo.precio_para(fecha, hora), monto_sena=tipo.monto_sena,
                     plazo_sena=plazo_sena,
                 )
                 db.session.add(turno)
@@ -226,7 +226,8 @@ def nuevo():
             flash("Alguien reservó ese horario recién. Elegí otro.")
             return redirect(url_for("reservas.elegir"))
     return render_template("reservas/nuevo.html", tipo=tipo, fecha=fecha, hora=hora,
-                           dia=DIAS[fecha.weekday()], precio=tipo.precio_para(hora))
+                           dia=DIAS[fecha.weekday()], precio=tipo.precio_para(fecha, hora),
+                           precio_normal=tipo.precio_normal(hora))
 
 
 @bp.route("/reservar/confirmado/<codigo>")
@@ -271,7 +272,7 @@ def mover(codigo):
         flash("Ese horario no está disponible. Elegí otro.")
         return redirect(url_for("reservas.mover", codigo=codigo, fecha=fecha))
 
-    horas = [(h, precio_al_mover(turno, h)) for h in horas_para_mover(turno, fecha)]
+    horas = [(h, precio_al_mover(turno, fecha, h)) for h in horas_para_mover(turno, fecha)]
     return render_template("mover.html", turno=turno, fecha=fecha, horas=horas,
                            cancha=db.session.get(Cancha, turno.cancha_id),
                            dias=[(d, etiqueta_dia(d, hoy)) for d in dias])

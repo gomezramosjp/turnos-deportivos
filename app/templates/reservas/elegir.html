@@ -25,9 +25,10 @@
     {% if horas %}
       <div class="horarios">
         {% for h in horas %}
-          <a role="button" class="outline"
+          {% set precio, normal = tipo.precio_para(fecha, h), tipo.precio_normal(h) %}
+          <a role="button" class="outline{% if precio < normal %} rebajado{% endif %}"
              href="{{ url_for('reservas.nuevo', tipo_id=tipo.id, fecha=fecha, hora=h.strftime('%H:%M')) }}">
-            {{ h.strftime("%H:%M") }}<br><small>{{ tipo.precio_para(h) | pesos }}</small>
+            {{ h.strftime("%H:%M") }}<br><small>{{ precio | pesos }}{% if precio < normal %} <s>{{ normal | pesos }}</s>{% endif %}</small>
           </a>
         {% endfor %}
       </div>

@@ -18,10 +18,10 @@ def horas_para_mover(turno, fecha):
     return libres
 
 
-def precio_al_mover(turno, hora):
+def precio_al_mover(turno, fecha, hora):
     """Precio en el horario nuevo; nunca menos de lo que ya pagó (no hay devolución)."""
     tipo = db.session.get(Cancha, turno.cancha_id).tipo
-    return max(tipo.precio_para(hora), turno.monto_pagado, turno.monto_sena)
+    return max(tipo.precio_para(fecha, hora), turno.monto_pagado, turno.monto_sena)
 
 
 def mover_turno(turno, fecha, hora, por_cliente=False):
@@ -31,7 +31,7 @@ def mover_turno(turno, fecha, hora, por_cliente=False):
         return False   # pudo vencer recién, al calcular los horarios
     # Primero la cancha que ya tenía; si está ocupada, las otras del mismo tipo
     for cancha_id in sorted(canchas, key=lambda c: c != turno.cancha_id):
-        turno.precio = precio_al_mover(turno, hora)
+        turno.precio = precio_al_mover(turno, fecha, hora)
         turno.cancha_id, turno.fecha, turno.hora_inicio = cancha_id, fecha, hora
         if por_cliente:
             turno.movido_por_cliente = True
@@ -55,7 +55,7 @@ def mover_turno_fijo(turno, fijo, fecha):
     for cancha_id in sorted(canchas, key=lambda c: c != turno.cancha_id):
         if not turno.monto_pagado:
             turno.monto_sena = fijo.tipo.monto_sena   # si ya pagó, queda la seña que tenía
-        turno.precio = max(fijo.tipo.precio_para(fijo.hora_inicio),
+        turno.precio = max(fijo.tipo.precio_para(fecha, fijo.hora_inicio),
                            turno.monto_pagado, turno.monto_sena)
         turno.cancha_id, turno.fecha, turno.hora_inicio = cancha_id, fecha, fijo.hora_inicio
         if turno.monto_pagado:

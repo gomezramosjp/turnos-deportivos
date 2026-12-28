@@ -141,7 +141,7 @@ def mover(turno_id):
         flash("Ese horario no está disponible. Elegí otro.")
         return redirect(url_for("agenda.mover", turno_id=turno.id, fecha=fecha))
 
-    horas = [(h, precio_al_mover(turno, h)) for h in horas_para_mover(turno, fecha)]
+    horas = [(h, precio_al_mover(turno, fecha, h)) for h in horas_para_mover(turno, fecha)]
     return render_template("mover.html", turno=turno, fecha=fecha, horas=horas,
                            cancha=db.session.get(Cancha, turno.cancha_id))
 
@@ -194,7 +194,7 @@ def nuevo_turno():
     tel_texto = request.form.get("telefono", "").strip()
     telefono = limpiar_telefono(tel_texto) if tel_texto else ""   # opcional
     monto = request.form.get("monto", type=int) or 0
-    precio = cancha.tipo.precio_para(hora)
+    precio = cancha.tipo.precio_para(fecha, hora)
  
     if nombre is None:
         flash("Escribí el nombre con letras (2 a 40).")

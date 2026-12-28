@@ -219,7 +219,7 @@ button:active, [role="button"]:active {
   gap: 1rem;
   margin-bottom: 1rem;
 }
-.encabezado h1 { margin: 0; }
+.encabezado h1, .encabezado h2 { margin: 0; }
 
 .acciones {
   display: flex;
@@ -956,3 +956,9 @@ input[type="tel"].celular-largo {
   .cuando strong { font-size: 1.1rem; }
   .desglose div { padding: 0.35rem 0; }
 }
+
+/* Horario con precio especial: el precio normal va tachado */
+s { opacity: 0.75; }
+.horarios .rebajado { background-color: #eef5e6; }
+.horarios .rebajado small { font-weight: 700; }
+.horarios .rebajado s { display: block; font-weight: 400; }
