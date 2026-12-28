@@ -87,13 +87,14 @@
       Quien tenga el link puede ver y cambiar tu turno.</p>
     {% else %}
     <div class="opciones">
-      {% if movible %}
+      {% if not motivo_no_mover %}
       <a role="button" class="outline" href="{{ url_for('reservas.mover', codigo=turno.codigo_reserva) }}">Mové tu turno</a>
       {% endif %}
       <a role="button" class="outline" href="https://wa.me/?text={{ guardar | urlencode }}" target="_blank" rel="noopener">Guardar en WhatsApp</a>
     </div>
     <p class="nota">
-      {% if movible %}Podés moverlo una sola vez y hasta
+      {% if motivo_no_mover %}{{ motivo_no_mover }}<br>
+      {% else %}Podés mover este turno una sola vez y hasta
         {%- if horas_mover %} {{ horas_mover }} {{ 'hora' if horas_mover == 1 else 'horas' }} antes{% else %} que empiece{% endif %}, sin perder la seña.<br>{% endif %}
       Quien tenga el link puede ver y cambiar tu turno.</p>
     {% endif %}

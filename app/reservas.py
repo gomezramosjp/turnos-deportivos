@@ -240,22 +240,34 @@ def confirmado(codigo):
     return render_template("reservas/confirmado.html", turno=turno, cancha=cancha, recien_senado=recien_senado, estado_mp=estado_mp,
                            dia=DIAS[turno.fecha.weekday()],
                            cobra_online=db.session.get(CuentaMP, cancha.complejo_id) is not None,
-                           movible=puede_mover(turno),
+                           motivo_no_mover=motivo_no_mover(turno),
                            horas_mover=Complejo.actual().horas_mover)
 
-def puede_mover(turno):
-    """El cliente mueve una sola vez, con la seña paga y hasta el límite que fijó el complejo."""
-    return (turno.estado in MOVIBLES
-            and not turno.movido_por_cliente
-            and faltan_horas(Complejo.actual().horas_mover, turno.fecha, turno.hora_inicio))
+def motivo_no_mover(turno):
+    """Por qué el cliente no puede mover este turno, o None si puede.
+
+    Cada turno se mueve una sola vez, con la seña paga y hasta el límite que fijó el complejo.
+    """
+    horas = Complejo.actual().horas_mover
+    if turno_empezado(turno.fecha, turno.hora_inicio):
+        return "Este turno ya empezó: no se puede mover."
+    if turno.estado not in MOVIBLES:
+        return "Este turno no tiene la seña paga: para moverlo, comunicate con el complejo."
+    if turno.movido_por_cliente:
+        return "Este turno ya lo moviste una vez. Para volver a cambiarlo, comunicate con el complejo."
+    if not faltan_horas(horas, turno.fecha, turno.hora_inicio):
+        plazo = "1 hora" if horas == 1 else f"{horas} horas"
+        return f"Los turnos se mueven hasta {plazo} antes. Para cambiar este, comunicate con el complejo."
+    return None
 
 
 @bp.route("/reservar/mover/<codigo>", methods=["GET", "POST"])
 def mover(codigo):
     """El cliente pasa su turno a otro horario y conserva la seña."""
     turno = db.first_or_404(db.select(Turno).where(Turno.codigo_reserva == codigo))
-    if not puede_mover(turno):
-        flash("Este turno ya no se puede mover online. Comunicate con el complejo.")
+    motivo = motivo_no_mover(turno)
+    if motivo:
+        flash(motivo)
         return redirect(url_for("reservas.confirmado", codigo=codigo))
 
     hoy = ahora_local().date()

@@ -2,7 +2,7 @@
 {% for t in mis_turnos %}
 <article class="mi-turno">
   <span>Tu turno: <strong>{{ t.fecha.strftime("%d/%m") }} a las {{ t.hora_inicio.strftime("%H:%M") }}</strong><br>
-    <small>{{ t.estado.etiqueta }}</small></span>
+    <small>{{ t.estado.etiqueta }}{% if t.movido_por_cliente %} · Ya lo moviste{% endif %}</small></span>
   <a role="button" class="outline" href="{{ url_for('reservas.confirmado', codigo=t.codigo_reserva) }}">Ver turno</a>
 </article>
 {% endfor %}

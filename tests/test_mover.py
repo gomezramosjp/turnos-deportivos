@@ -6,7 +6,7 @@ from app import db
 from app.disponibilidad import generar_fijos
 from app.models import Administrador, Cancha, EstadoTurno, Turno, TurnoFijo
 from app.mover import mover_turno
-from app.tiempo import ahora_local
+from app.tiempo import ahora_local, inicio_turno
 
 
 def crear_turno(fecha, hora=20, codigo="ABCD2345", cancha="Cancha 1", **datos):
@@ -85,6 +85,29 @@ def test_el_cliente_mueve_una_sola_vez(cliente, tipo, manana):
     for hora in ("22:00", "23:00"):
         cliente.post("/reservar/mover/ABCD2345", data={"fecha": manana, "hora": hora})
     assert turno.hora_inicio == time(22)
+
+
+def test_mover_un_turno_no_bloquea_el_otro(cliente, tipo, manana):
+    uno, dos = crear_turno(manana), crear_turno(manana, hora=21, codigo="OTRO2345")
+    cliente.post("/reservar/mover/ABCD2345", data={"fecha": manana, "hora": "22:00"})
+    assert "Mové tu turno" in cliente.get("/reservar/confirmado/OTRO2345").text
+    cliente.post("/reservar/mover/OTRO2345", data={"fecha": manana, "hora": "23:00"})
+    assert (uno.hora_inicio, dos.hora_inicio) == (time(22), time(23))
+
+
+@pytest.mark.parametrize("horas, datos, motivo", [
+    (24, {"movido_por_cliente": True}, "ya lo moviste una vez"),
+    (24, {"monto_pagado": 0, "estado": EstadoTurno.CONFIRMADO}, "no tiene la seña paga"),
+    (3, {}, "hasta 6 horas antes"),
+    (-1, {}, "ya empezó"),
+])
+def test_el_ticket_dice_por_que_no_se_puede_mover(cliente, tipo, manana, monkeypatch,
+                                                  horas, datos, motivo):
+    crear_turno(manana, **datos)
+    ahora = inicio_turno(manana, time(20)) - timedelta(hours=horas)
+    monkeypatch.setattr("app.tiempo.ahora_local", lambda: ahora)
+    pagina = cliente.get("/reservar/confirmado/ABCD2345").text
+    assert motivo in pagina and "Mové tu turno" not in pagina
 
 
 @pytest.mark.parametrize("estado", [EstadoTurno.PENDIENTE_SENA, EstadoTurno.CANCELADO])
