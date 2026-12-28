@@ -1,0 +1,197 @@
+.modulo {
+  margin: 0;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(16, 51, 15, 0.14);
+}
+
+/* ---------- Turnos: lo de todos los días, a todo el ancho ---------- */
+.modulo-turnos {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 2rem;
+  align-items: center;
+  margin: 0.75rem 0 1.25rem;
+  padding: 1.75rem 2rem;
+  background: linear-gradient(100deg, #10330f 25%, #1d5a1c 75%);   /* el verde de la franja */
+  color: #fff;
+}
+.modulo-turnos h1 { margin: 0; color: #fff; font-size: 1.2rem; font-weight: 500; }
+.modulo-turnos p { margin: 0; color: #fff; }
+.cuantos { font-size: 1.15rem; }
+.cuantos strong { margin-right: 0.25rem; color: inherit; font: 700 3.4rem/1.15 "Oswald", sans-serif; }
+
+.turnos-botones { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; }
+.turnos-botones [role="button"] {
+  padding: 0.6rem 1.25rem;
+  border: 2px solid #d3f36b;
+  border-radius: 10px;
+  background: #d3f36b;
+  color: #10330f;
+  font-weight: 600;
+}
+.turnos-botones .borde { border-color: rgba(255, 255, 255, 0.55); background: none; color: #fff; }
+
+/* La agenda de hoy en miniatura */
+.tira {
+  display: grid;
+  grid-template-columns: repeat(var(--horas), minmax(0, 1fr));   /* --horas viene del HTML */
+  gap: 5px;
+}
+.tira-hora {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 5px;
+  max-height: 150px;   /* con muchas canchas, los casilleros se achican */
+  text-align: center;
+  animation: aparecer 0.35s ease-out calc(var(--i) * 35ms) backwards;   /* una después de la otra */
+}
+.tira-hora i { flex: 0 1 24px; min-height: 4px; border-radius: 5px; background: rgba(255, 255, 255, 0.13); }
+.tira-hora i.ocupada { background: #d3f36b; }
+.tira-hora span { margin-top: 2px; font-size: 0.85rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.tira-hora.pasada i { opacity: 0.45; }
+.tira-hora.ahora span { border-radius: 99px; background: #fff; color: #10330f; font-weight: 700; }
+
+/* ---------- Los otros tres: dibujo y nombre ---------- */
+.modulos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;   /* al abrir uno, los demás no se estiran */
+}
+.modulos h2 { margin: 0; font-size: inherit; }
+.modulo .abrir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: #17211a;
+  text-align: left;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.modulo .abrir:hover { background: #eef5e6; transform: none; box-shadow: none; }
+.nombre {
+  flex: 1;
+  padding: 1rem 0 1rem 1.25rem;
+  font: 500 1.4rem/1.3 "Oswald", sans-serif;
+  text-transform: uppercase;
+}
+
+/* La flechita: un cuadrado con dos bordes, girado */
+.abrir::after, .opciones-modulo a::after {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 1.4rem;
+  border: solid #398712;
+  border-width: 2px 2px 0 0;
+  transform: rotate(135deg);
+  transition: transform 0.2s ease;
+}
+.abierto .abrir::after { transform: rotate(-45deg); }
+.directo::after, .opciones-modulo a::after { transform: rotate(45deg); }
+.directo:hover::after, .opciones-modulo a:hover::after { transform: translateX(4px) rotate(45deg); }
+
+/* Las opciones se despliegan: de 0fr a 1fr la altura se anima sin saber cuánto mide */
+.opciones-modulo {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;   /* cerrado, tampoco se llega con Tab */
+  transition: grid-template-rows 0.25s ease, visibility 0.25s;
+}
+.abierto .opciones-modulo { grid-template-rows: 1fr; visibility: visible; }
+.opciones-modulo ul { min-height: 0; margin: 0; padding: 0; overflow: hidden; }
+.opciones-modulo li { margin: 0; list-style: none; }
+.opciones-modulo a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding-left: 1.25rem;
+  border-top: 1px solid #e3ebdc;
+  color: #17211a;
+  font-weight: 500;
+  text-decoration: none;
+}
+.opciones-modulo a:hover { background: #eef5e6; }
+.modulo .abrir:focus-visible, .opciones-modulo a:focus-visible { outline: 3px solid #398712; outline-offset: -3px; }
+
+/* ---------- Dibujos ---------- */
+.dibujo { flex: none; width: 100%; height: 150px; }
+
+/* Métricas: los turnos de los últimos 7 días; hoy es la última columna */
+.dibujo-metricas { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; padding: 12px 1.25rem 0; background: #eef5e6; }
+.dibujo-metricas i {
+  height: var(--alto);
+  min-height: 3px;
+  border-radius: 4px 4px 0 0;
+  background: #8fbf78;
+  transform-origin: bottom;
+  animation: crecer 0.5s ease-out calc(var(--i) * 50ms) backwards;
+}
+.dibujo-metricas i:last-child { background: #398712; }
+
+/* Canchas: hasta 4, y al pasar el mouse se mueve la pelota */
+.dibujo-canchas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; background: #1d5a1c; }
+.canchita {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #398712 0 14px, #42951a 14px 28px);
+}
+.canchita:last-child:nth-child(odd) { grid-column: 1 / -1; }   /* si queda sola, a todo el ancho */
+.canchita::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; background: rgba(255, 255, 255, 0.85); }
+.canchita::after { content: ""; position: absolute; top: calc(50% - 11px); left: calc(50% - 11px); width: 22px; height: 22px; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 50%; }
+.canchita i { position: absolute; z-index: 1; top: calc(50% - 4px); left: calc(50% - 4px); width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+.modulo:hover .canchita i { animation: pase 1.6s ease-in-out calc(var(--i) * 120ms); }
+
+/* Mi complejo: el cartel con el QR se endereza y una línea lo escanea */
+.dibujo-complejo { display: flex; align-items: center; justify-content: center; background: #d3f36b; }
+.cartel { width: 108px; padding: 5px; border-radius: 8px; background: #fff; box-shadow: 0 6px 14px rgba(16, 51, 15, 0.25); transform: rotate(-4deg); transition: transform 0.25s ease; }
+.cartel-qr { display: block; position: relative; overflow: hidden; }
+.cartel svg { display: block; width: 100%; height: auto; }
+.cartel-qr::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: #398712; opacity: 0; }
+.modulo:hover .cartel { transform: none; }
+.modulo:hover .cartel-qr::after { animation: escanear 1.1s ease-in-out; }
+
+@keyframes aparecer { from { opacity: 0; transform: translateY(8px); } }
+@keyframes crecer { from { transform: scaleY(0); } }
+@keyframes pase { 30% { transform: translate(34px, -10px); } 65% { transform: translate(-32px, 9px); } }
+@keyframes escanear { 0%, 100% { opacity: 1; top: 0; } 50% { opacity: 1; top: calc(100% - 3px); } }
+
+/* ---------- Celular: entra en una pantalla, con el dibujo a la izquierda ---------- */
+@media (max-width: 768px) {
+  .modulo-turnos { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; margin-bottom: 0.75rem; padding: 1.25rem 1rem; }
+  .cuantos strong { font-size: 2.8rem; }
+  .turnos-botones [role="button"] { flex: 1; padding-inline: 0.5rem; }
+  .tira, .tira-hora { gap: 4px; }
+  .tira-hora { max-height: 120px; }
+  .tira-hora i { flex-basis: 18px; }
+  .larga { gap: 3px; }
+  .larga .tira-hora:nth-child(even):not(.ahora) span { visibility: hidden; }   /* no entran todas las horas */
+  .larga .tira-hora span { font-size: 0.7rem; line-height: 1.7; }
+
+  .modulos { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .modulo .abrir { flex-wrap: nowrap; }
+  .dibujo { width: 128px; height: 84px; }
+  .dibujo-metricas { gap: 5px; padding: 10px 10px 0; }
+  .dibujo-canchas { gap: 6px; }
+  .cartel { width: 66px; }
+  .nombre { padding: 0 1rem; font-size: 1.2rem; }
+}
+
+/* Respeta la preferencia de movimiento reducido del sistema */
+@media (prefers-reduced-motion: reduce) {
+  .tira-hora, .dibujo-metricas i, .modulo:hover .canchita i, .modulo:hover .cartel-qr::after { animation: none; }
+  .opciones-modulo, .cartel, .abrir::after, .opciones-modulo a::after { transition: none; }
+}

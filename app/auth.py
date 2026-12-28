@@ -5,6 +5,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 from app import db, limiter
 from app.models import Administrador
+from app.panel import resumen
 
 
 bp = Blueprint("auth", __name__)
@@ -32,7 +33,7 @@ def logout():
 @bp.route("/admin")
 @login_required
 def panel():
-    return render_template("panel.html")
+    return render_template("panel.html", **resumen())
 
 @bp.route("/admin/password", methods=["GET", "POST"])
 @limiter.limit("5 per minute", methods=["POST"])

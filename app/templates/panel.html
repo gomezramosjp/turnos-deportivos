@@ -1,80 +1,63 @@
 {% extends "base.html" %}
 {% block titulo %}Panel - {{ complejo.nombre }}{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/panel.css') }}">{% endblock %}
 
-{% block estilos %}
-<style>
-  .panel-tarjetas + h2 { margin-top: 2rem; }
-  h2 { font-size: 1.2rem; color: var(--pico-muted-color); }
-
-  /* 3 tarjetas por fila; en el celu, una abajo de la otra */
-  .panel-tarjetas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
-    @media (max-width: 768px) {
-    .panel-tarjetas { grid-template-columns: 1fr 1fr; gap: .75rem; }
-    .panel-tarjetas article { padding: 1rem; }
-    .panel-tarjetas article:last-child:nth-child(odd) { grid-column: 1 / -1; }  /* la que queda sola, a todo el ancho */
-    .panel-tarjetas article p { display: none; }
-    .panel-tarjetas article h3 { font-size: 1.1rem; margin-bottom: .75rem; }
-    .panel-tarjetas article [role="button"] { align-self: stretch; padding: .5rem; }
-  }
-
-  /* Cada tarjeta es una columna; el botón se empuja al fondo con margin-top: auto */
-  .panel-tarjetas article { display: flex; flex-direction: column; margin: 0; }
-  .panel-tarjetas article [role="button"] { margin-top: auto; align-self: flex-start; }
-</style>
-{% endblock %}
+{# Un módulo que se abre: el dibujo va entre call y endcall. opciones: [(página, texto)] #}
+{% macro modulo(id, titulo, opciones) %}
+  <section class="modulo">
+    <h2><button type="button" class="abrir" aria-expanded="false" aria-controls="modulo-{{ id }}">
+      <span class="dibujo dibujo-{{ id }}" aria-hidden="true">{{ caller() }}</span>
+      <span class="nombre">{{ titulo }}</span>
+    </button></h2>
+    <div class="opciones-modulo" id="modulo-{{ id }}"><ul>
+      {% for pagina, texto in opciones %}
+      <li><a href="{{ url_for(pagina) }}">{{ texto }}</a></li>
+      {% endfor %}
+    </ul></div>
+  </section>
+{% endmacro %}
 
 {% block contenido %}
-  <h1>Panel del administrador</h1>
-  <h2>Día a día</h2>
-  <div class="panel-tarjetas">
-    <article>
-      <h3>Agenda</h3>
-      <p>Turnos del día y cambio de estado.</p>
-      <a role="button" href="{{ url_for('agenda.ver') }}">Ver agenda</a>
-    </article>
-    <article>
-      <h3>Fijos</h3>
-      <p>Turnos que se repiten cada semana.</p>
-      <a role="button" class="outline" href="{{ url_for('fijos.listar') }}">Gestionar</a>
-    </article>
-    <article>
-      <h3>Métricas</h3>
-      <p>Cobros, ocupación y cancelados del mes.</p>
-      <a role="button" class="outline" href="{{ url_for('metricas.ver') }}">Ver métricas</a>
-    </article>
-  </div>
+  <section class="modulo modulo-turnos">
+    <div>
+      <h1>{{ fecha }}</h1>
+      <p class="cuantos"><strong>{{ turnos_hoy }}</strong> {{ "turno" if turnos_hoy == 1 else "turnos" }} hoy</p>
+      <div class="turnos-botones">
+        <a role="button" href="{{ url_for('agenda.ver') }}">Abrir agenda</a>
+        <a role="button" class="borde" href="{{ url_for('fijos.listar') }}">Turnos fijos</a>
+      </div>
+    </div>
+    {% if horas and canchas %}
+    {# La agenda de hoy en miniatura: una columna por hora y un casillero por cancha #}
+    <div class="tira{% if horas|length > 11 %} larga{% endif %}" style="--horas: {{ horas|length }}" role="img" aria-label="Horarios ocupados de hoy">
+      {% for h in horas %}
+      <div class="tira-hora{% if h == hora_actual %} ahora{% elif h < hora_actual %} pasada{% endif %}" style="--i: {{ loop.index0 }}">
+        {% for c in canchas %}<i{% if (c.id, h) in ocupadas %} class="ocupada"{% endif %}></i>{% endfor %}
+        <span>{{ h }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% elif canchas %}
+    <p>Hoy el complejo está cerrado.</p>
+    {% endif %}
+  </section>
 
-  <h2>Configuración</h2>
-  <div class="panel-tarjetas">
-    <article>
-      <h3>Precios</h3>
-      <p>Tipos de cancha, precio y seña.</p>
-      <a role="button" class="outline" href="{{ url_for('tipos.listar') }}">Gestionar</a>
-    </article>
-    <article>
-      <h3>Canchas</h3>
-      <p>Alta y baja de canchas.</p>
-      <a role="button" class="outline" href="{{ url_for('canchas.listar') }}">Gestionar</a>
-    </article>
-    <article>
-      <h3>Horarios</h3>
-      <p>Días y horas de atención.</p>
-      <a role="button" class="outline" href="{{ url_for('horarios.listar') }}">Gestionar</a>
-    </article>
-    <article>
-      <h3>Ajustes</h3>
-      <p>Nombre, WhatsApp y tiempos de reserva.</p>
-      <a role="button" class="outline" href="{{ url_for('ajustes.editar') }}">Configurar</a>
-    </article>
-    <article>
-      <h3>QR</h3>
-      <p>Cartel para que reserven desde el celu.</p>
-      <a role="button" class="outline" href="{{ url_for('auth.qr') }}">Ver QR</a>
-    </article>
-    <article>
-      <h3>Contraseña</h3>
-      <p>Cambiá la clave con la que entrás.</p>
-      <a role="button" class="outline" href="{{ url_for('auth.cambiar_password') }}">Cambiar</a>
-    </article>
+  <div class="modulos">
+    <section class="modulo">
+      <h2><a class="abrir directo" href="{{ url_for('metricas.ver') }}">
+        <span class="dibujo dibujo-metricas" aria-hidden="true">
+          {% for alto in columnas %}<i style="--alto: {{ alto }}%; --i: {{ loop.index0 }}"></i>{% endfor %}
+        </span>
+        <span class="nombre">Métricas</span>
+      </a></h2>
+    </section>
+    {% call modulo("canchas", "Canchas", [("canchas.listar", "Canchas"), ("tipos.listar", "Precios"), ("horarios.listar", "Horarios")]) %}
+      {% for n in range([canchas|length, 1]|max)[:4] %}<span class="canchita" style="--i: {{ n }}"><i></i></span>{% endfor %}
+    {% endcall %}
+    {% call modulo("complejo", "Mi complejo", [("ajustes.editar", "Ajustes"), ("auth.qr", "Cartel con QR"), ("auth.cambiar_password", "Contraseña")]) %}
+      <span class="cartel"><span class="cartel-qr">{{ qr }}</span></span>
+    {% endcall %}
   </div>
 {% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/panel.js') }}"></script>{% endblock %}

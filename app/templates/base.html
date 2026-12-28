@@ -65,17 +65,17 @@
         <li>{{ enlace('agenda.ver', 'Agenda') }}</li>
         <li>{{ enlace('fijos.listar', 'Fijos') }}</li>
         <li>{{ enlace('metricas.ver', 'Métricas') }}</li>
+        {% for id, titulo, paginas in [
+          ("canchas", "Canchas", [("canchas.listar", "Canchas"), ("tipos.listar", "Precios"), ("horarios.listar", "Horarios")]),
+          ("complejo", "Mi complejo", [("ajustes.editar", "Ajustes"), ("auth.qr", "Cartel con QR"), ("auth.cambiar_password", "Contraseña")]),
+        ] %}
         <li class="menu-config">
-          <button type="button" class="boton-config" aria-expanded="false" aria-controls="submenu-config">Configuración</button>
-          <div class="submenu" id="submenu-config">
-            {{ enlace('tipos.listar', 'Precios') }}
-            {{ enlace('canchas.listar', 'Canchas') }}
-            {{ enlace('horarios.listar', 'Horarios') }}
-            {{ enlace('ajustes.editar', 'Ajustes') }}
-            {{ enlace('auth.qr', 'QR') }}
-            {{ enlace('auth.cambiar_password', 'Contraseña') }}
+          <button type="button" class="boton-config" aria-expanded="false" aria-controls="submenu-{{ id }}">{{ titulo }}</button>
+          <div class="submenu" id="submenu-{{ id }}">
+            {% for pagina, texto in paginas %}{{ enlace(pagina, texto) }}{% endfor %}
           </div>
         </li>
+        {% endfor %}
         <li>
           <form method="post" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
