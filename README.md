@@ -27,6 +27,7 @@ Aplicación web para reservar canchas de fútbol 5, fútbol 7 o pádel. El clien
 - Tipos de cancha con precio diferenciado para las horas con luz.
 - Canchas y horarios de atención configurables.
 - Métricas del complejo, con informe mensual en PDF y planilla de Excel.
+- Usuarios para los empleados, que ven solo la agenda y los turnos fijos.
 - Código QR para compartir la página de reservas.
 
 ## Tecnologías
