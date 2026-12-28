@@ -27,6 +27,9 @@
       <span class="campo-celular"><input type="tel" name="telefono" value="{{ request.form.telefono }}" maxlength="20" required inputmode="numeric"
              placeholder="264 412 3456" autocomplete="tel"></span>
     </label>
+    {# En otra pestaña, para no perder lo que ya escribió #}
+    <p class="nota">Usamos tu nombre y tu celular para gestionar tu turno.
+      <a href="{{ url_for('reservas.datos') }}" target="_blank">Cómo los cuidamos</a></p>
     <button type="submit">Reservar</button>
   </form>
 </article>

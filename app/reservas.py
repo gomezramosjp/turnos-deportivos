@@ -237,6 +237,12 @@ def nuevo():
                            precio_normal=tipo.precio_normal(hora))
 
 
+@bp.route("/<slug>/datos")
+def datos():
+    """Para qué se usan el nombre y el celular del jugador, y quién los guarda."""
+    return render_template("reservas/datos.html")
+
+
 @bp.route("/reservar/confirmado/<codigo>")
 def confirmado(codigo):
     turno = db.first_or_404(db.select(Turno).where(Turno.codigo_reserva == codigo))

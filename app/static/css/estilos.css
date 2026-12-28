@@ -1018,3 +1018,10 @@ s { opacity: 0.75; }
 .del-complejo { margin-bottom: 1.25rem; text-align: left; }
 .del-complejo p { margin-bottom: 0.5rem; }
 .aviso-complejo { white-space: pre-line; overflow-wrap: anywhere; }   /* respeta los renglones que escribió el dueño */
+
+/* Uso de los datos: la línea del formulario y su página */
+.datos .nota { margin: 0 0 0.5rem; font-size: 0.8rem; line-height: 1.4; }
+.tus-datos { max-width: 640px; margin-inline: auto; }
+.tus-datos h2 { margin: 1.25rem 0 0.25rem; font-size: 1rem; }
+.tus-datos p { margin-bottom: 0.5rem; }
+.tus-datos .nota { margin-top: 1.5rem; }

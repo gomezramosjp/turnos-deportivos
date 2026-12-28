@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Cómo cuidamos tus datos - {{ complejo.nombre }}{% endblock %}
+{% block clase_body %}cesped{% endblock %}
+{% block contenido %}
+<article class="tarjeta-reserva tus-datos">
+  <h1>Cómo cuidamos tus datos</h1>
+  <p>Para reservar te pedimos tu nombre y tu celular. Sin esos datos no se puede reservar online.</p>
+
+  <h2>Para qué se usan</h2>
+  <p>Para darte el turno, comunicarse con vos si hace falta y llevar el historial y las cuentas del complejo.</p>
+
+  <h2>Quién los guarda</h2>
+  <p>El responsable es <strong>{{ complejo.nombre }}</strong>. {{ marca }} es el sistema de reservas que usa:
+    los guarda por cuenta del complejo, en servidores que pueden estar fuera de la Argentina.</p>
+
+  <h2>Quién los ve</h2>
+  <p>El personal del complejo y quien mantiene el sistema. También quien tenga el link o el código de tu turno:
+    compartilo solo con gente de confianza.</p>
+  <p>Si pagás la seña con Mercado Pago, le pasamos el importe y los datos del turno, no tu nombre ni tu celular.</p>
+
+  <h2>Tus reservas en este navegador</h2>
+  <p>Usamos una cookie para mostrarte tus últimas reservas cuando volvés a entrar. Dura hasta 31 días.</p>
+
+  <h2>Verlos, corregirlos o borrarlos</h2>
+  <p>Podés pedirlo gratis al complejo
+    {%- if complejo.whatsapp %} <a href="https://wa.me/{{ complejo.whatsapp }}" target="_blank" rel="noopener">por WhatsApp</a>
+    {%- if complejo.direccion %} o en {{ complejo.direccion }}{% endif %}
+    {%- elif complejo.direccion %} en {{ complejo.direccion }}{% endif %}. Mientras no lo pidas, quedan en su historial.</p>
+
+  {# Texto obligatorio: Resolución AAIP 14/2018, artículo 3 #}
+  <p class="nota">La Agencia de Acceso a la Información Pública, en su carácter de Órgano de Control de la Ley N° 25.326,
+    tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos
+    por incumplimiento de las normas vigentes en materia de protección de datos personales.</p>
+</article>
+{% endblock %}

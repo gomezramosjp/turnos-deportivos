@@ -17,6 +17,7 @@ Plataforma web para reservar canchas de fútbol 5, fútbol 7 o pádel. Cada comp
 - Seña online con Mercado Pago. Si no paga dentro del plazo, el turno se libera.
 - Código de reserva para consultar el turno, moverlo a otro horario sin perder la seña o cancelarlo mientras no esté señado.
 - Dirección del complejo con link al mapa, y aviso por WhatsApp.
+- Aviso de para qué se usan su nombre y su celular, antes de reservar.
 
 **Para el administrador**
 - Panel de inicio con los turnos del día, agrupado por módulos.
