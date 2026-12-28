@@ -43,4 +43,42 @@
   </table>
   </div>
   </article>
-{% endblock %}  
+
+  <div class="encabezado">
+    <h2>Días especiales</h2>
+    <a href="{{ url_for('horarios.dia_especial') }}" role="button">+ Nuevo día especial</a>
+  </div>
+  {% if especiales %}
+  <article>
+  <div class="overflow-auto">
+  <table class="striped tabla-movil">
+    <thead>
+      <tr><th>Fecha</th><th>Horario</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for e in especiales %}
+      <tr>
+        <td><strong>{{ dias[e.fecha.weekday()] }} {{ e.fecha.strftime("%d/%m/%Y") }}</strong></td>
+        <td>
+          {% if e.cerrado %}<span class="chip inactiva">Cerrado</span>
+          {% else %}{{ e.hora_apertura }} a {{ e.hora_cierre }} hs{% endif %}
+        </td>
+        <td>
+          <div class="acciones">
+            <a href="{{ url_for('horarios.dia_especial', fecha=e.fecha) }}" role="button" class="outline">Editar</a>
+            <form method="post" action="{{ url_for('horarios.quitar_especial', id=e.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="secondary outline" onclick="return confirm('¿Quitar este día especial?')">Quitar</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  </article>
+  {% else %}
+  <p class="bajada">Para feriados o asuetos: cerrá una fecha o cambiale el horario solo ese día.</p>
+  {% endif %}
+{% endblock %}

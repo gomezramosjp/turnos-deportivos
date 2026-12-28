@@ -32,6 +32,8 @@
           </a>
         {% endfor %}
       </div>
+    {% elif cerrado %}
+      <p>Ese día el complejo está cerrado. Probá con otro.</p>
     {% else %}
       <p>No quedan horarios libres ese día. Probá con otro.</p>
     {% endif %}

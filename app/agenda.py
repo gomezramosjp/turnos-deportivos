@@ -4,9 +4,9 @@ from flask import Blueprint, render_template, request, flash, redirect, url_for
 from flask_login import login_required
  
 from app import db
-from app.disponibilidad import cancelar_vencidos, generar_fijos
+from app.disponibilidad import cancelar_vencidos, generar_fijos, horario_del
 from app.mover import horas_para_mover, leer_fecha, leer_hora, mover_turno, precio_al_mover
-from app.models import Cancha, EstadoTurno, HorarioAtencion, TipoCancha, Turno
+from app.models import Cancha, EstadoTurno, TipoCancha, Turno
 from app.propios import buscar_propio, es_propio, propio_o_404, propios
 from app.tiempo import ahora_local
 from sqlalchemy.exc import IntegrityError
@@ -53,9 +53,7 @@ def ver():
             db.select(Cancha).where(visible, Cancha.tipo_id == tipo.id)
         ).all()
         canchas = sorted(canchas, key=lambda c: orden_natural(c.nombre))
-    horario = db.session.scalar(
-        propios(HorarioAtencion).where(HorarioAtencion.dia_semana == fecha.weekday())
-    )
+    horario = horario_del(fecha)
     horas = []
     if horario:
         horas = [time(h) for h in range(horario.hora_apertura, horario.hora_cierre)]

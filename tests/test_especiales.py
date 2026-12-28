@@ -5,7 +5,7 @@ import pytest
 
 from app import db
 from app.disponibilidad import generar_fijos
-from app.models import (Administrador, Cancha, EstadoTurno, HorarioAtencion,
+from app.models import (Cancha, EstadoTurno, HorarioAtencion,
                         PrecioEspecial, Turno, TurnoFijo)
 from app.mover import mover_turno
 
@@ -18,17 +18,6 @@ def especial(tipo, manana):
     db.session.add(especial)
     db.session.commit()
     return especial
-
-
-@pytest.fixture
-def admin(cliente, complejo):
-    """El cliente HTTP, con la sesión del dueño iniciada."""
-    admin = Administrador(usuario="admin", password_hash="x", complejo_id=complejo.id)
-    db.session.add(admin)
-    db.session.commit()
-    with cliente.session_transaction() as sesion:
-        sesion["_user_id"] = str(admin.id)
-    return cliente
 
 
 def cargar(admin, tipo, **cambios):

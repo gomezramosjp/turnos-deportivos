@@ -21,7 +21,7 @@ os.environ["MP_CLIENT_SECRET"] = "secreto-falso"
 os.environ["WHATSAPP_MARCA"] = "5492640000000"
 
 from app import create_app, db, limiter  # noqa: E402
-from app.models import Cancha, Complejo, HorarioAtencion, TipoCancha  # noqa: E402
+from app.models import Administrador, Cancha, Complejo, HorarioAtencion, TipoCancha  # noqa: E402
 from app.tiempo import ahora_local  # noqa: E402
 
 
@@ -86,3 +86,14 @@ def tipo(complejo):
 def manana():
     """Fecha de mañana, para que el turno nunca haya empezado."""
     return ahora_local().date() + timedelta(days=1)
+
+
+@pytest.fixture
+def admin(cliente, complejo):
+    """El cliente HTTP, con la sesión del dueño iniciada."""
+    admin = Administrador(usuario="admin", password_hash="x", complejo_id=complejo.id)
+    db.session.add(admin)
+    db.session.commit()
+    with cliente.session_transaction() as sesion:
+        sesion["_user_id"] = str(admin.id)
+    return cliente

@@ -4,7 +4,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import login_required
 
 from app import db
-from app.disponibilidad import dias_fijos, generar_fijos, lunes_de
+from app.disponibilidad import dias_fijos, generar_fijos, lunes_de, suspendido
 from app.horarios import DIAS
 from app.models import Cancha, EstadoTurno, HorarioAtencion, TipoCancha, Turno, TurnoFijo
 from app.mover import mover_turno_fijo
@@ -95,7 +95,8 @@ def fechas_salteadas(fijo):
     for dias in range(dias_fijos()):
         fecha = ahora.date() + timedelta(days=dias)
         if (fijo.toca_el(fecha) and lunes_de(fecha) not in con_turno
-                and not turno_empezado(fecha, fijo.hora_inicio, ahora)):
+                and not turno_empezado(fecha, fijo.hora_inicio, ahora)
+                and not suspendido(fecha, fijo.hora_inicio)):
             salteadas.append(fecha)
     return salteadas
 
@@ -133,7 +134,8 @@ def actualizar_turnos(fijo, cambio_horario):
                 turno.turno_fijo_id = None   # si se vuelven a ampliar las fechas, se crea otro
                 db.session.commit()
         elif cambio_horario and not mover_turno_fijo(turno, fijo, nueva):
-            flash(f"Ojo: el {nueva:%d/%m} no hay cancha libre a las {fijo.hora_inicio:%H:%M}. "
+            motivo = "está cerrado" if suspendido(nueva, fijo.hora_inicio) else "no hay cancha libre"
+            flash(f"Ojo: el {nueva:%d/%m} {motivo} a las {fijo.hora_inicio:%H:%M}. "
                   f"Esa semana queda el turno del {vieja:%d/%m} como estaba.")
 
 

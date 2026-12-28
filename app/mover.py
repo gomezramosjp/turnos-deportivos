@@ -3,7 +3,7 @@ from datetime import date, time
 from sqlalchemy.exc import IntegrityError
 
 from app import db
-from app.disponibilidad import libres_por_tipo
+from app.disponibilidad import libres_por_tipo, suspendido
 from app.models import Cancha, EstadoTurno
 
 
@@ -46,7 +46,9 @@ def mover_turno(turno, fecha, hora, por_cliente=False):
 
 
 def mover_turno_fijo(turno, fijo, fecha):
-    """Pasa un turno a la hora y el tipo de su fijo, en esa fecha. False si no hay cancha."""
+    """Pasa un turno a la hora y el tipo de su fijo, en esa fecha. False si no hay cancha o está cerrado."""
+    if suspendido(fecha, fijo.hora_inicio):
+        return False
     canchas = db.session.scalars(
         db.select(Cancha.id)
         .where(Cancha.tipo_id == fijo.tipo_id, Cancha.activa)

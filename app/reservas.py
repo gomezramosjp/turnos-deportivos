@@ -3,7 +3,7 @@ from datetime import date, time, timedelta
 from flask import Blueprint, current_app, flash, g, render_template, request, redirect, url_for, session
 
 from app import db, limiter
-from app.disponibilidad import horas_disponibles,  libres_por_tipo, cancelar_vencidos
+from app.disponibilidad import cancelar_vencidos, horario_del, libres_por_tipo
 from app.horarios import DIAS
 from app.models import Complejo, Cancha, CuentaMP, Turno, EstadoTurno, TipoCancha
 from app.mover import horas_para_mover, leer_fecha, leer_hora, mover_turno, precio_al_mover
@@ -131,7 +131,7 @@ def elegir():
 
     return render_template(
         "reservas/elegir.html",
-        tipos=tipos, tipo=tipo, fecha=fecha, horas=horas,
+        tipos=tipos, tipo=tipo, fecha=fecha, horas=horas, cerrado=horario_del(fecha) is None,
         mis_turnos=turnos_recordados(),
         dias=[(d, etiqueta_dia(d, hoy)) for d in dias],
     )

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Día especial - {{ complejo.nombre }}{% endblock %}
+{% block contenido %}
+  <h1>Día especial</h1>
+  <p class="bajada">Vale solo para esa fecha. El resto de las semanas sigue con el horario de siempre.</p>
+  {% macro horas(campo, desde, hasta) %}
+    <select name="{{ campo }}">
+      <option value="">Elegí</option>
+      {% for h in range(desde, hasta + 1) %}
+        <option value="{{ h }}" {% if h | string == v[campo] | string %}selected{% endif %}>{{ "%02d:00" % h }}</option>
+      {% endfor %}
+    </select>
+  {% endmacro %}
+  <article>
+  <form method="post" class="dia-especial">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="angosto">Fecha
+      <input type="date" name="fecha" required min="{{ hoy }}" value="{{ v.fecha }}">
+    </label>
+    <fieldset>
+      <label><input type="radio" name="abre" value="no" {% if v.abre != "si" %}checked{% endif %}> Cerrado</label>
+      <label><input type="radio" name="abre" value="si" {% if v.abre == "si" %}checked{% endif %}> Abre en otro horario</label>
+    </fieldset>
+    {# Se ve solo si está marcado "Abre en otro horario" (estilos.css) #}
+    <div class="grid otro-horario">
+      <label>Abre a las {{ horas("hora_apertura", 0, 23) }}</label>
+      <label>Cierra a las {{ horas("hora_cierre", 1, 24) }}</label>
+    </div>
+    <button type="submit">Guardar</button>
+  </form>
+  </article>
+  <a href="{{ url_for('horarios.listar') }}">Volver</a>
+{% endblock %}

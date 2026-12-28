@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import date, timedelta
  
 from flask import Blueprint, render_template, request
@@ -7,7 +8,7 @@ from sqlalchemy import func
 from app import db
 from app.disponibilidad import cancelar_vencidos
 from app.horarios import DIAS
-from app.models import Cancha, EstadoTurno, HorarioAtencion, TipoCancha, Turno
+from app.models import Cancha, DiaEspecial, EstadoTurno, HorarioAtencion, TipoCancha, Turno
 from app.propios import es_propio, propios
 from app.tiempo import ahora_local
 from app.validaciones import orden_natural
@@ -32,14 +33,20 @@ def mes_siguiente(primero):
     return (primero.replace(day=28) + timedelta(days=4)).replace(day=1)
  
  
-def dias_del_mes(desde, hasta):
-    """Cuántos lunes, martes, ... domingos hay entre desde y hasta."""
-    veces = [0] * 7
+def horas_abiertas(desde, hasta):
+    """{(día de la semana, hora): cuántas veces abrió}, contando los días especiales."""
+    horarios = {h.dia_semana: h for h in db.session.scalars(propios(HorarioAtencion))}
+    especiales = {e.fecha: e for e in db.session.scalars(
+        propios(DiaEspecial).where(DiaEspecial.fecha >= desde, DiaEspecial.fecha < hasta))}
+    abiertas = Counter()
     dia = desde
     while dia < hasta:
-        veces[dia.weekday()] += 1
+        horario = especiales.get(dia) or horarios.get(dia.weekday())
+        if horario and horario.hora_apertura is not None:   # None: cerrado por día especial
+            for h in range(horario.hora_apertura, horario.hora_cierre):
+                abiertas[dia.weekday(), h] += 1
         dia += timedelta(days=1)
-    return veces
+    return abiertas
  
  
 @bp.route("/")
@@ -48,8 +55,7 @@ def ver():
     cancelar_vencidos()
     desde = leer_mes(request.args.get("mes"))
     hasta = mes_siguiente(desde)
-    veces = dias_del_mes(desde, hasta)
-    horarios = {h.dia_semana: h for h in db.session.scalars(propios(HorarioAtencion))}
+    abiertas = horas_abiertas(desde, hasta)
  
     # Tipos con alguna cancha activa. tipo = None: todos
     tipos = db.session.scalars(
@@ -83,7 +89,7 @@ def ver():
         db.select(func.count()).select_from(Turno).where(*del_mes, activo, de_tipo))
     canchas = db.session.scalar(
         db.select(func.count()).select_from(Cancha).where(Cancha.activa, cancha_de_tipo))
-    horas = sum(veces[d] * (h.hora_cierre - h.hora_apertura) for d, h in horarios.items())
+    horas = sum(abiertas.values())
     capacidad = horas * canchas
     ocupacion = round(tomados * 100 / capacidad) if capacidad else 0
  
@@ -111,15 +117,13 @@ def ver():
         .group_by(dia_sem, hora))}
  
     grilla = []
-    if horarios and canchas:
-        primera = min(h.hora_apertura for h in horarios.values())
-        ultima = max(h.hora_cierre for h in horarios.values())
-        for h in range(primera, ultima):
+    if abiertas and canchas:
+        horas_del_dia = [h for _, h in abiertas]
+        for h in range(min(horas_del_dia), max(horas_del_dia) + 1):
             fila = []
             for d in range(7):
-                abre = horarios.get(d)
-                if abre and abre.hora_apertura <= h < abre.hora_cierre:
-                    fila.append(round(conteo.get((d, h), 0) * 100 / (veces[d] * canchas)))
+                if abiertas[d, h]:
+                    fila.append(round(conteo.get((d, h), 0) * 100 / (abiertas[d, h] * canchas)))
                 else:
                     fila.append(None)   # cerrado a esa hora
             grilla.append((h, fila))

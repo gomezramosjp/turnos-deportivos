@@ -983,3 +983,6 @@ s { opacity: 0.75; }
 .marcar label:has(:focus-visible) { outline: 2px solid var(--pico-primary); outline-offset: 2px; }
 .marcar label:has(:disabled) { border-color: #dfe3e8; background-color: #f4f5f7; color: #6b7280; cursor: not-allowed; }
 .angosto { max-width: 260px; }
+
+/* Día especial: las horas aparecen al elegir "Abre en otro horario" */
+.dia-especial:has([name="abre"][value="no"]:checked) .otro-horario { display: none; }

@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.codigos import generar_codigo
-from app.models import Complejo, EstadoTurno, HorarioAtencion, Turno, TurnoFijo, Cancha
+from app.models import Complejo, DiaEspecial, EstadoTurno, HorarioAtencion, Turno, TurnoFijo, Cancha
 from app.propios import propios
 from app.tiempo import ahora_local, turno_empezado
 
@@ -20,18 +20,33 @@ def lunes_de(fecha):
     return fecha - timedelta(days=fecha.weekday())
 
 
+def horario_del(fecha, complejo_id=None):
+    """El horario de esa fecha (con hora_apertura y hora_cierre), o None si está cerrado.
+
+    Un día especial (feriado, asueto) le gana al horario de la semana.
+    """
+    complejo_id = complejo_id or Complejo.actual().id
+    especial = db.session.scalar(select(DiaEspecial).filter_by(complejo_id=complejo_id, fecha=fecha))
+    if especial:
+        return None if especial.cerrado else especial
+    return db.session.scalar(select(HorarioAtencion).filter_by(
+        complejo_id=complejo_id, dia_semana=fecha.weekday()))
+
+
+def suspendido(fecha, hora):
+    """True si un día especial deja afuera ese turno."""
+    especial = db.session.scalar(propios(DiaEspecial).filter_by(fecha=fecha))
+    return especial is not None and (
+        especial.cerrado or not especial.hora_apertura <= hora.hour < especial.hora_cierre)
+
+
 def horas_disponibles(cancha_id, fecha, ahora=None):
     """Horas (time) libres para reservar esa cancha ese día."""
     if ahora is None:
         ahora = ahora_local()
     cancelar_vencidos(ahora)
 
-    horario = db.session.scalar(
-        select(HorarioAtencion).where(
-            HorarioAtencion.dia_semana == fecha.weekday(),
-            HorarioAtencion.complejo_id == db.session.get(Cancha, cancha_id).complejo_id,
-        )
-    )
+    horario = horario_del(fecha, db.session.get(Cancha, cancha_id).complejo_id)
     if horario is None:
         return []  # el complejo está cerrado
 
@@ -94,6 +109,8 @@ def generar_fijos(ahora=None, fecha=None):
     for fecha in fechas:
         for fijo in fijos:
             if not fijo.toca_el(fecha) or turno_empezado(fecha, fijo.hora_inicio, ahora):
+                continue
+            if suspendido(fecha, fijo.hora_inicio):
                 continue
             # Uno por semana: si el fijo cambió de día, no se repite en la semana que ya tenía
             lunes = lunes_de(fecha)

@@ -154,6 +154,28 @@ class HorarioAtencion(db.Model):
         CheckConstraint("dia_semana BETWEEN 0 AND 6", name="ck_horario_dia_valido"),
         )
 
+class DiaEspecial(db.Model):
+    """Una fecha en que el complejo cierra o atiende en otro horario (feriados, asuetos)."""
+    __tablename__ = "dias_especiales"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    complejo_id: Mapped[int] = mapped_column(ForeignKey("complejos.id"))
+    fecha: Mapped[date] = mapped_column()
+    hora_apertura: Mapped[Optional[int]] = mapped_column(SmallInteger)   # las dos vacías: cerrado
+    hora_cierre: Mapped[Optional[int]] = mapped_column(SmallInteger)
+
+    __table_args__ = (
+        UniqueConstraint("complejo_id", "fecha", name="uq_dia_especial_complejo_fecha"),
+        CheckConstraint("(hora_apertura IS NULL) = (hora_cierre IS NULL)",
+                        name="ck_dia_especial_horario_completo"),
+        CheckConstraint("hora_apertura >= 0 AND hora_apertura < hora_cierre AND hora_cierre <= 24",
+                        name="ck_dia_especial_horario_valido"),
+    )
+
+    @property
+    def cerrado(self):
+        return self.hora_apertura is None
+
 class Administrador(UserMixin, db.Model):
     __tablename__ = "administradores"
     id: Mapped[int] = mapped_column(primary_key=True)
