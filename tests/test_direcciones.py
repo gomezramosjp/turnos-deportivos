@@ -111,7 +111,7 @@ def test_la_portada_es_de_la_marca(app, cliente, pepe):
     pagina = cliente.get("/")
     assert pagina.status_code == 200
     assert app.config["MARCA"] in pagina.text
-    assert 'href="/login"' in pagina.text                          # Soy dueño
+    assert 'href="/login"' in pagina.text                          # Ingresar
     assert 'href="/complejo-demo/"' in pagina.text                 # Probar la demo
     assert "Pepe FC" not in pagina.text                            # no muestra a los clientes
     assert "https://wa.me/5492640000000" in pagina.text
