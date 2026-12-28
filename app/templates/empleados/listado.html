@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titulo %}Empleados - {{ complejo.nombre }}{% endblock %}
+{% block contenido %}
+  <div class="encabezado">
+    <h1>Empleados</h1>
+    <a href="{{ url_for('empleados.nuevo') }}" role="button">+ Nuevo empleado</a>
+  </div>
+  <p class="bajada">Entran con su propio usuario y ven solo la agenda y los turnos fijos.</p>
+
+  {% if empleados %}
+  <article>
+  <table class="striped tabla-movil">
+    <thead>
+      <tr><th>Usuario</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for e in empleados %}
+      <tr>
+        <td><strong>{{ e.usuario }}</strong></td>
+        <td>
+          <div class="acciones">
+            <form method="post" action="{{ url_for('empleados.borrar', empleado_id=e.id) }}"
+                  onsubmit="return confirm('¿Borrar a {{ e.usuario }}? No va a poder ingresar más.')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="secondary outline">Borrar</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </article>
+  {% else %}
+  <p>Todavía no hay empleados.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Nuevo empleado - {{ complejo.nombre }}{% endblock %}
+{% block contenido %}
+  <article class="angosta">
+    <h1>Nuevo empleado</h1>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Usuario
+        <input type="text" name="usuario" value="{{ request.form.usuario }}" minlength="3" maxlength="30" required
+               autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="lucas.mostrador">
+      </label>
+      {# A la vista, porque el dueño se la tiene que pasar al empleado #}
+      <label>Contraseña
+        <input type="text" name="password" minlength="8" required autocomplete="off" autocapitalize="none" spellcheck="false">
+        <small>Mínimo 8 caracteres. Anotala antes de guardar, porque después no se puede ver.</small>
+      </label>
+      <button type="submit">Crear</button>
+    </form>
+    <a href="{{ url_for('empleados.listar') }}">Volver</a>
+  </article>
+{% endblock %}

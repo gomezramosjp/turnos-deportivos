@@ -64,10 +64,11 @@
       <ul class="menu-admin">
         <li>{{ enlace('agenda.ver', 'Agenda') }}</li>
         <li>{{ enlace('fijos.listar', 'Fijos') }}</li>
+        {% if not current_user.es_empleado %}
         <li>{{ enlace('metricas.ver', 'Métricas') }}</li>
         {% for id, titulo, paginas in [
           ("canchas", "Canchas", [("canchas.listar", "Canchas"), ("tipos.listar", "Precios"), ("horarios.listar", "Horarios")]),
-          ("complejo", "Mi complejo", [("ajustes.editar", "Ajustes"), ("auth.qr", "Cartel con QR"), ("auth.cambiar_password", "Contraseña")]),
+          ("complejo", "Mi complejo", [("ajustes.editar", "Ajustes"), ("auth.qr", "Cartel con QR"), ("empleados.listar", "Empleados"), ("auth.cambiar_password", "Contraseña")]),
         ] %}
         <li class="menu-config">
           <button type="button" class="boton-config" aria-expanded="false" aria-controls="submenu-{{ id }}">{{ titulo }}</button>
@@ -76,6 +77,7 @@
           </div>
         </li>
         {% endfor %}
+        {% endif %}
         <li>
           <form method="post" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

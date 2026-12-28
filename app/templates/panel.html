@@ -42,6 +42,25 @@
     {% endif %}
   </section>
 
+  {% if current_user.es_empleado %}
+  <section class="modulo proximos">
+    <h2>Próximos turnos</h2>
+    {% if proximos %}
+    <ul>
+      {% for t, cancha in proximos %}
+      <li><a href="{{ url_for('agenda.ver', tipo_id=cancha.tipo_id, abrir=t.id) }}">
+        <strong class="hora-turno">{{ t.hora_inicio.strftime("%H:%M") }}{% if t.hora_inicio.hour == hora_actual %} <small>Ahora</small>{% endif %}</strong>
+        <span class="quien"><strong>{{ t.nombre_cliente }}</strong> <small>{{ cancha.nombre }}</small></span>
+        {% if t.resta %}<span class="falta">Falta {{ t.resta | pesos }}</span>{% else %}<span class="saldado">Pagado</span>{% endif %}
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% if quedan %}<a class="ver-mas" href="{{ url_for('agenda.ver') }}">Y {{ quedan }} más en la agenda</a>{% endif %}
+    {% else %}
+    <p>No quedan turnos para hoy.</p>
+    {% endif %}
+  </section>
+  {% else %}
   <div class="modulos">
     <section class="modulo">
       <h2><a class="abrir directo" href="{{ url_for('metricas.ver') }}">
@@ -54,10 +73,11 @@
     {% call modulo("canchas", "Canchas", [("canchas.listar", "Canchas"), ("tipos.listar", "Precios"), ("horarios.listar", "Horarios")]) %}
       {% for n in range([canchas|length, 1]|max)[:4] %}<span class="canchita" style="--i: {{ n }}"><i></i></span>{% endfor %}
     {% endcall %}
-    {% call modulo("complejo", "Mi complejo", [("ajustes.editar", "Ajustes"), ("auth.qr", "Cartel con QR"), ("auth.cambiar_password", "Contraseña")]) %}
+    {% call modulo("complejo", "Mi complejo", [("ajustes.editar", "Ajustes"), ("auth.qr", "Cartel con QR"), ("empleados.listar", "Empleados"), ("auth.cambiar_password", "Contraseña")]) %}
       <span class="cartel"><span class="cartel-qr">{{ qr }}</span></span>
     {% endcall %}
   </div>
+  {% endif %}
 {% endblock %}
 
 {% block scripts %}<script src="{{ url_for('static', filename='js/panel.js') }}"></script>{% endblock %}

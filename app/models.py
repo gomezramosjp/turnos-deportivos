@@ -186,6 +186,7 @@ class Administrador(UserMixin, db.Model):
     complejo_id: Mapped[int] = mapped_column(ForeignKey("complejos.id"))
     usuario: Mapped[str] = mapped_column(String(50),unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    es_empleado: Mapped[bool] = mapped_column(default=False, server_default="false")   # ver empleados.py
     complejo: Mapped["Complejo"] = relationship()
     __table_args__ = (
         CheckConstraint("usuario <> ''", name="ck_administrador_usuario_no_vacio"),

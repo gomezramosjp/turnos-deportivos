@@ -22,10 +22,12 @@ def ajeno(tipo, manana):
         monto_pagado=5000, estado=EstadoTurno.SENADO)
     fijo = TurnoFijo(tipo_id=tipo.id, dia_semana=manana.weekday(), hora_inicio=time(22),
                      nombre_cliente="FijoAjeno", telefono_cliente="2644000001", desde=manana)
-    db.session.add_all([turno, fijo])
+    empleado = Administrador(usuario="empleado.ajeno", password_hash="x", es_empleado=True,
+                             complejo_id=tipo.complejo_id)
+    db.session.add_all([turno, fijo, empleado])
     db.session.commit()
     return {"id": tipo.id, "cancha": cancha, "turno_id": turno.id, "turno": turno,
-            "fijo_id": fijo.id, "fijo": fijo, "tipo": tipo}
+            "fijo_id": fijo.id, "fijo": fijo, "tipo": tipo, "empleado_id": empleado.id}
 
 
 @pytest.fixture
@@ -73,13 +75,13 @@ def test_ninguna_ruta_del_panel_abre_un_id_ajeno(app, cliente, pepe, ajeno):
     "/admin", "/admin/agenda/?fecha={fecha}", "/admin/agenda/?fecha={fecha}&tipo_id={tipo}",
     "/admin/canchas/", "/admin/canchas/nueva", "/admin/tipos/", "/admin/fijos/", "/admin/fijos/nuevo",
     "/admin/metricas/?mes={mes}", "/admin/metricas/?mes={mes}&tipo_id={tipo}", "/admin/ajustes/",
-    "/admin/ajustes/reservas", "/admin/ajustes/cobros",
+    "/admin/ajustes/reservas", "/admin/ajustes/cobros", "/admin/empleados/",
 ])
 def test_ninguna_pagina_del_panel_muestra_algo_ajeno(cliente, pepe, ajeno, manana, url):
     url = url.format(fecha=manana, tipo=ajeno["tipo"].id, mes=f"{manana:%Y-%m}")
     respuesta = cliente.get(url, follow_redirects=True)
     assert respuesta.status_code == 200
-    for dato in ("Ajen", "AJEN2345", "2644000000", "$5.000", "Complejo Demo"):
+    for dato in ("Ajen", "empleado.ajeno", "AJEN2345", "2644000000", "$5.000", "Complejo Demo"):
         assert dato not in respuesta.text
 
 

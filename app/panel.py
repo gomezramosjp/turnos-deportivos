@@ -1,5 +1,5 @@
 """Los datos que muestra el panel: el día de hoy y los dibujos de cada módulo."""
-from datetime import timedelta
+from datetime import time, timedelta
 
 import segno
 from flask import url_for
@@ -54,3 +54,14 @@ def resumen():
         columnas=[round(n * 100 / mayor) for n in semana],
         qr=Markup(codigo.svg_inline(border=1, dark="#10330f", light="#fff", omitsize=True)),
     )
+
+
+def proximos(cuantos=5):
+    """Los turnos de hoy que se están jugando o vienen después: [(turno, cancha)], y cuántos más quedan."""
+    ahora = ahora_local()
+    filas = db.session.execute(
+        db.select(Turno, Cancha).join(Cancha, Turno.cancha_id == Cancha.id)
+        .where(es_propio(Turno), Turno.estado != EstadoTurno.CANCELADO,
+               Turno.fecha == ahora.date(), Turno.hora_inicio >= time(ahora.hour))).all()
+    filas.sort(key=lambda fila: (fila.Turno.hora_inicio, orden_natural(fila.Cancha.nombre)))
+    return dict(proximos=filas[:cuantos], quedan=len(filas[cuantos:]))

@@ -64,6 +64,7 @@ def create_app():
     from app.cuentas_mp import bp as cuentas_mp_bp
     from app.direcciones import registrar_direcciones
     from app.horarios import bp as horarios_bp
+    from app.empleados import bp as empleados_bp, frenar_empleado
     from app.fijos import bp as fijos_bp
     from app.tiempo import ahora_local
     from app.tipos import bp as tipos_bp
@@ -79,10 +80,12 @@ def create_app():
     app.register_blueprint(canchas_bp)
     app.register_blueprint(cuentas_mp_bp)
     app.register_blueprint(horarios_bp)
+    app.register_blueprint(empleados_bp)
     app.register_blueprint(fijos_bp)
     app.register_blueprint(tipos_bp)
     app.register_blueprint(reservas_bp)
     registrar_direcciones(app)
+    app.before_request(frenar_empleado)
     login_manager.login_view = "auth.login"
     app.cli.add_command(crear_admin)
     app.cli.add_command(crear_complejo)

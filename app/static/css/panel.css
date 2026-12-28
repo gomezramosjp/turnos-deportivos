@@ -54,6 +54,31 @@
 .tira-hora.pasada i { opacity: 0.45; }
 .tira-hora.ahora span { border-radius: 99px; background: #fff; color: #10330f; font-weight: 700; }
 
+/* ---------- Próximos turnos: lo que ve el empleado ---------- */
+.proximos { padding: 1.25rem 0 0.5rem; }
+.proximos h2 { margin: 0 2rem 0.5rem; font-size: 1.2rem; font-weight: 500; }
+.proximos p { margin: 0 2rem 0.75rem; }
+.proximos ul { margin: 0; padding: 0; }
+.proximos li { margin: 0; border-top: 1px solid #e5e7eb; list-style: none; }
+.proximos li a {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.8rem 2rem;
+  color: #1f2937;
+  text-decoration: none;
+}
+.proximos li a:hover { background: #eef5e6; }
+.proximos a:focus-visible { outline: 3px solid #398712; outline-offset: -3px; }
+.hora-turno { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.hora-turno small { margin-left: 0.35rem; padding: 0.1rem 0.5rem; border-radius: 99px; background: #10330f; color: #fff; font-size: 0.75rem; }
+.quien { overflow-wrap: anywhere; }
+.quien small { display: block; color: #4b5563; }
+.falta { font-weight: 600; }
+.saldado { color: #2f6f0f; }
+.ver-mas { display: block; padding: 0.8rem 2rem; border-top: 1px solid #e5e7eb; }
+
 /* ---------- Los otros tres: dibujo y nombre ---------- */
 .modulos {
   display: grid;
@@ -180,6 +205,12 @@
   .larga { gap: 3px; }
   .larga .tira-hora:nth-child(even):not(.ahora) span { visibility: hidden; }   /* no entran todas las horas */
   .larga .tira-hora span { font-size: 0.7rem; line-height: 1.7; }
+
+  .proximos h2, .proximos p { margin-inline: 1rem; }
+  .proximos li a { grid-template-columns: 3.75rem minmax(0, 1fr) auto; gap: 0.6rem; padding-inline: 1rem; }
+  .hora-turno small { display: table; margin: 0; }
+  .falta, .saldado { font-size: 0.9rem; }
+  .ver-mas { padding-inline: 1rem; }
 
   .modulos { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
   .modulo .abrir { flex-wrap: nowrap; }

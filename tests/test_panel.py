@@ -62,7 +62,7 @@ def test_dia_cerrado(admin, tipo):
 
 
 @pytest.mark.parametrize("ruta", [
-    "agenda/", "fijos/", "metricas/", "canchas/", "tipos/", "horarios/", "ajustes/", "qr", "password",
+    "agenda/", "fijos/", "metricas/", "canchas/", "tipos/", "horarios/", "ajustes/", "qr", "empleados/", "password",
 ])
 def test_se_llega_a_todas_las_secciones(admin, tipo, ruta):
     """Una vez desde el menú y otra desde el panel."""
