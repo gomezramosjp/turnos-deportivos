@@ -90,7 +90,6 @@ def test_buscar_un_codigo_de_otro_complejo_muestra_el_correcto(cliente, pepe, ma
 
 
 @pytest.mark.parametrize("vieja, nueva", [
-    ("/", "/complejo-demo/"),
     ("/reservar/", "/complejo-demo/"),
     ("/reservar/cancelar", "/complejo-demo/cancelar"),
     ("/reservar/cancelar?codigo=ABCD2345", "/complejo-demo/cancelar?codigo=ABCD2345"),
@@ -106,6 +105,30 @@ def test_los_links_viejos_siguen_andando(cliente, pepe, vieja, nueva):
 ])
 def test_direcciones_raras(cliente, pepe, url, estado):
     assert cliente.get(url).status_code == estado
+
+
+def test_la_portada_es_de_la_marca(app, cliente, pepe):
+    pagina = cliente.get("/")
+    assert pagina.status_code == 200
+    assert app.config["MARCA"] in pagina.text
+    assert 'href="/login"' in pagina.text                          # Soy dueño
+    assert 'href="/complejo-demo/"' in pagina.text                 # Probar la demo
+    assert "Pepe FC" not in pagina.text                            # no muestra a los clientes
+    assert "https://wa.me/5492640000000" in pagina.text
+
+
+def test_la_portada_sin_demo_ni_whatsapp_no_muestra_esos_botones(app, cliente, complejo, monkeypatch):
+    monkeypatch.setitem(app.config, "WHATSAPP_MARCA", "")
+    complejo.slug = "otro"
+    db.session.commit()
+    pagina = cliente.get("/")
+    assert pagina.status_code == 200
+    assert "wa.me" not in pagina.text and "Probar la demo" not in pagina.text
+
+
+def test_antes_de_reservar_se_ve_cuanto_se_paga_en_la_cancha(cliente, pepe, manana):
+    pagina = cliente.get(f"/pepe/nuevo?tipo_id={tipo_de(pepe)}&fecha={manana}&hora=20:00").text
+    assert "Pagás en la cancha" in pagina
 
 
 def test_la_marca_va_en_todas_las_paginas(app, cliente, pepe):

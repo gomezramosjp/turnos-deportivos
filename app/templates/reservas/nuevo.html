@@ -4,8 +4,12 @@
 {% block contenido %}
 <article class="tarjeta-reserva">
   <h1>Confirmá tu reserva</h1>
-  <p class="bajada">{{ tipo.nombre }}, {{ fecha.strftime("%d/%m/%Y") }} a las {{ hora.strftime("%H:%M") }}<br>
-     Precio: {{ precio| pesos }} · Seña: {{ tipo.monto_sena | pesos }}</p>
+  <p class="bajada">{{ tipo.nombre }}, {{ fecha.strftime("%d/%m/%Y") }} a las {{ hora.strftime("%H:%M") }}</p>
+  <dl class="desglose">
+    <div><dt>Valor del turno</dt><dd>{{ precio | pesos }}</dd></div>
+    <div class="total"><dt>Seña para asegurarlo</dt><dd>{{ tipo.monto_sena | pesos }}</dd></div>
+    <div><dt>Pagás en la cancha</dt><dd>{{ (precio - tipo.monto_sena) | pesos }}</dd></div>
+  </dl>
   <form method="post" class="con-envio">
 
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

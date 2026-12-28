@@ -18,6 +18,7 @@ if not (make_url(url_test).database or "").endswith("_test"):
 os.environ["DATABASE_URL"] = url_test
 os.environ["MP_APP_ID"] = "123"                 # los tests nunca usan la app real
 os.environ["MP_CLIENT_SECRET"] = "secreto-falso"
+os.environ["WHATSAPP_MARCA"] = "5492640000000"
 
 from app import create_app, db, limiter  # noqa: E402
 from app.models import Cancha, Complejo, HorarioAtencion, TipoCancha  # noqa: E402

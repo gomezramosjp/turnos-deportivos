@@ -1,7 +1,7 @@
 import os
 
 from dotenv import load_dotenv
-from flask import Flask, flash, redirect, url_for, request
+from flask import Flask, flash, redirect, render_template, url_for, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_login import LoginManager
@@ -38,7 +38,8 @@ def create_app():
     db.init_app(app)
     migrate.init_app(app, db)
     app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
-    app.config["MARCA"] = "Turnos Deportivos"   # el nombre de la plataforma: se cambia solo acá
+    app.config["MARCA"] = "Jugá de Local"   # el nombre de la plataforma: se cambia solo acá
+    app.config["WHATSAPP_MARCA"] = os.environ.get("WHATSAPP_MARCA", "")   # para los dueños interesados
     app.config["MP_APP_ID"] = os.environ.get("MP_APP_ID", "")
     app.config["MP_CLIENT_SECRET"] = os.environ.get("MP_CLIENT_SECRET", "")
     login_manager.init_app(app)
@@ -89,7 +90,9 @@ def create_app():
 
     @app.route("/")
     def inicio():
-        return redirect(url_for("reservas.elegir"))
+        """La portada de la marca, para dueños. Los jugadores entran a /su-complejo/."""
+        demo = db.session.scalar(db.select(models.Complejo).filter_by(slug="complejo-demo"))
+        return render_template("portada.html", whatsapp=app.config["WHATSAPP_MARCA"], demo=demo)
 
     @app.template_filter("pesos")
     def pesos(valor):

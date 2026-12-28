@@ -1,0 +1,231 @@
+{% macro boton_contacto() %}
+  {% if whatsapp %}
+    <a class="boton lleno" target="_blank" rel="noopener"
+       href="https://wa.me/{{ whatsapp }}?text={{ ('Hola! Quiero ' ~ marca ~ ' en mi complejo.') | urlencode }}">Lo quiero en mi complejo</a>
+  {% endif %}
+{% endmacro -%}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ marca }} · Reservas online para complejos</title>
+  <meta name="description" content="Tus clientes reservan y señan desde el celular. El turno se confirma solo.">
+  <meta property="og:site_name" content="{{ marca }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ marca }} · Reservas online para complejos">
+  <meta property="og:description" content="Tus clientes reservan y señan desde el celular. El turno se confirma solo.">
+  <meta property="og:url" content="{{ request.base_url }}">
+  <meta property="og:image" content="{{ url_for('static', filename='img/og-imagen.png', _external=True) }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Oswald:wght@500;600&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portada.css') }}">
+  {# Sin JS, o si la persona pidió menos movimiento, todo se ve quieto y completo #}
+  <script>
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("anima");
+  </script>
+  <script src="{{ url_for('static', filename='js/portada.js') }}" defer
+          onerror="document.documentElement.classList.remove('anima')"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="pelota" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="30" fill="#fff"/>
+      <path d="m32 20 11.4 8.3-4.4 13.4H25l-4.4-13.4zM22 4.5 32 9l10-4.5M60 21l-7.5 8L55 40M46 58l-1-11 10-6M18 58l1-11-10-6M4 21l7.5 8L9 40" fill="#10330f"/>
+      <path d="M32 9v11M52.5 29l-9-.7M45 47l-6-5.3M19 47l6-5.3M11.5 29l9-.7" stroke="#10330f" stroke-width="2.5"/>
+    </symbol>
+    <symbol id="cancha" viewBox="0 0 1400 760" preserveAspectRatio="xMidYMid slice">
+      <g fill="#fff" fill-opacity=".035"><path d="M0 0h200v760H0zM400 0h200v760H400zM800 0h200v760H800zM1200 0h200v760h-200z"/></g>
+      <g fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="3"><path d="M700 0v760"/><circle cx="700" cy="380" r="150"/><path d="M0 170h210v420H0M1400 170h-210v420h210M210 300a95 95 0 0 1 0 160M1190 300a95 95 0 0 0 0 160"/></g>
+    </symbol>
+  </svg>
+  <header class="hero">
+    <svg class="lineas" aria-hidden="true"><use href="#cancha"/></svg>
+    <nav class="ancho">
+      <a class="marca" href="/"><img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="38" height="38">{{ marca }}</a>
+      <a class="boton borde" href="{{ url_for('auth.login') }}">Soy dueño</a>
+    </nav>
+    <div class="ancho hero-grilla">
+      <div>
+        <h1>El turno se confirma solo. La seña ya está en tu cuenta.</h1>
+        <p>Tus clientes eligen horario y señan con Mercado Pago desde el celular. Vos lo ves en la agenda, sin estar pendiente del teléfono.</p>
+        <div class="botones">
+          {{ boton_contacto() }}
+          {% if demo %}<a class="boton borde" href="/{{ demo.slug }}/">Probar la demo</a>{% endif %}
+        </div>
+      </div>
+      <div class="pantallas">
+        <div class="compu">
+          <img src="{{ url_for('static', filename='img/portada-agenda.png') }}" alt="La agenda del complejo, con los turnos de cada cancha">
+          <div class="turno-nuevo" aria-hidden="true"><b>Agustín Quiroga</b><span>2640000015</span><i>Señado</i></div>
+        </div>
+        <div class="celu">
+          <img src="{{ url_for('static', filename='img/portada-reserva.png') }}" alt="Un cliente eligiendo horario desde el celular">
+          <span class="toque" aria-hidden="true"></span>
+        </div>
+        <p class="acreditada" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Seña acreditada: $10.000</b>Cancha 2, 14:00</span></p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="ancho">
+      <h2 class="escena"><span data-ms="0">El mismo jueves a las 21, de dos maneras</span></h2>
+      <div class="dos">
+        <figure class="chat escena">
+          <figcaption>Por WhatsApp</figcaption>
+          <p data-ms="200" class="el">Hola! Hay cancha el jueves a las 21? <time>22:47</time></p>
+          <p data-ms="1000" class="el">Somos 10 <time>22:48</time></p>
+          <p data-ms="2300" class="el">??? <time>23:20</time></p>
+          <p data-ms="4300" class="dia">Al día siguiente</p>
+          <p data-ms="5000" class="vos">Hola! Sí, está libre. Te la anoto? <time>9:05</time></p>
+          <p data-ms="6200" class="el">Ya reservamos en otro lado, gracias <time>9:12</time></p>
+          <strong data-ms="7200">Turno perdido</strong>
+        </figure>
+        <figure class="solo escena">
+          <figcaption>Con {{ marca }}</figcaption>
+          <ol>
+            <li data-ms="300"><time>22:47</time><span>Elige jueves, 21:00</span></li>
+            <li data-ms="1200"><time>22:48</time><span>Paga la seña con Mercado Pago</span></li>
+            <li data-ms="2100"><time>22:48</time><span>El turno aparece señado en tu agenda</span></li>
+          </ol>
+          <div data-ms="2700" class="ticket"><i class="sello"></i><div><b>¡Seña confirmada!</b><span>Jueves 21:00 · Cancha 1</span><span>Seña $10.000 · Resta $60.000</span></div></div>
+          <strong data-ms="3500">Turno vendido, y vos durmiendo</strong>
+        </figure>
+      </div>
+    </section>
+
+    <section class="franja">
+      <div class="ancho">
+        <h2 class="escena"><span data-ms="0">Tu cliente reserva en tres pasos</span></h2>
+        <ol class="pasos">
+          <li>
+            <div class="dibujo horarios" aria-hidden="true">
+              {% for hora, precio in [("18:00", "55.000"), ("19:00", "55.000"), ("20:00", "70.000"), ("21:00", "70.000"), ("22:00", "70.000"), ("23:00", "70.000")] %}
+              <span{% if hora == "21:00" %} class="elegido"{% endif %}>{{ hora }}<small>${{ precio }}</small></span>
+              {% endfor %}
+            </div>
+            <h3>Elige horario</h3><p>Ve solo lo que está libre, con el precio de cada hora.</p>
+          </li>
+          <li>
+            <div class="dibujo pago" aria-hidden="true">
+              <div class="cobro"><span>Seña</span><b>$10.000</b><img src="{{ url_for('static', filename='img/mercadopago.svg') }}" alt=""></div>
+              <div class="cobrado"><i class="sello"></i><b>¡Seña confirmada!</b></div>
+            </div>
+            <h3>Paga la seña</h3><p>Con Mercado Pago, directo a tu cuenta. Si no paga a tiempo, el horario se libera.</p>
+          </li>
+          <li>
+            <div class="dibujo juega" aria-hidden="true">
+              <div class="codigo"><small>Tu código</small><b>K7MP4QRT</b><span>Jueves 21:00 · Cancha 1</span></div>
+              <svg class="pelota"><use href="#pelota"/></svg><i class="sombra"></i>
+            </div>
+            <h3>Llega y juega</h3><p>Se lleva un código para ver o mover su turno. El resto lo paga en la cancha.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="ancho">
+        <h2 class="escena"><span data-ms="0">Vos manejás todo desde un solo lugar</span></h2>
+        <div class="panel-grilla">
+          <div class="pestanas" role="tablist" aria-label="Lo que manejás desde el panel">
+            {% for id, titulo, texto in [
+              ("agenda", "Agenda por cancha", "Quién juega, quién señó y cuánto falta cobrar."),
+              ("fijos", "Turnos fijos", "Los de todas las semanas se cargan una vez."),
+              ("metricas", "Métricas", "Qué días y horarios te rinden, y cuáles conviene mover."),
+              ("reglas", "Tus reglas", "Precios con luz y sin luz, tiempo para señar y para cambiar un turno."),
+            ] %}
+            <button type="button" role="tab" id="tab-{{ id }}" aria-controls="ver-{{ id }}"><b>{{ titulo }}</b><span>{{ texto }}</span></button>
+            {% endfor %}
+          </div>
+          <div class="ventana">
+            <div class="vista" role="tabpanel" id="ver-agenda" aria-labelledby="tab-agenda">
+              <h3>Jueves, Fútbol 5</h3>
+              <div class="mini-agenda">
+                <b></b><b>Cancha 1</b><b>Cancha 2</b>
+                {% for hora, a, b in [
+                  ("19:00", ("pagado", "Lucía Fernández", "Pagado"), ("senado", "Martín Gómez", "Señado · resta $45.000")),
+                  ("20:00", ("senado", "Diego Sosa", "Señado · resta $60.000"), ("libre", "Libre", "")),
+                  ("21:00", ("senado", "Agustín Quiroga", "Señado · resta $60.000"), ("pagado", "Carla Ruiz", "Pagado")),
+                  ("22:00", ("pendiente", "Sofía Molina", "Pendiente de seña"), ("senado", "Nicolás Vega", "Señado · resta $60.000")),
+                ] %}
+                {% set fila = loop.index0 %}
+                <time>{{ hora }}</time>
+                {% for clase, nombre, estado in (a, b) %}
+                <div class="{{ clase }}" style="--i: {{ fila * 2 + loop.index0 }}">{{ nombre }}<small>{{ estado }}</small></div>
+                {% endfor %}
+                {% endfor %}
+              </div>
+            </div>
+            <div class="vista" role="tabpanel" id="ver-fijos" aria-labelledby="tab-fijos">
+              <h3>Todos los martes a las 20:00</h3>
+              <p>Diego Sosa, Fútbol 5</p>
+              <ul class="semanas">
+                {% for dia in ("5 de enero", "12 de enero", "19 de enero", "26 de enero") %}
+                <li style="--i: {{ loop.index0 * 2 }}"><i class="sello"></i>Martes {{ dia }}<small>Reservado</small></li>
+                {% endfor %}
+              </ul>
+            </div>
+            <div class="vista" role="tabpanel" id="ver-metricas" aria-labelledby="tab-metricas">
+              <h3>Ocupación por día y horario</h3>
+              <div class="calor">
+                <b></b>{% for dia in ("Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do") %}<b>{{ dia }}</b>{% endfor %}
+                {% for hora, valores in [
+                  ("18:00", (35, 38, 42, 45, 58, 70, 40)), ("19:00", (52, 56, 60, 66, 74, 78, 48)),
+                  ("20:00", (64, 70, 74, 82, 90, 80, 52)), ("21:00", (68, 74, 80, 88, 97, 76, 44)),
+                  ("22:00", (50, 58, 62, 70, 84, 60, 28)), ("23:00", (22, 26, 30, 38, 55, 40, 12)),
+                ] %}
+                {% set fila = loop.index0 %}
+                <time>{{ hora }}</time>
+                {% for p in valores %}<span style="--p: {{ p }}; --i: {{ (fila + loop.index0) / 2 }}"{% if p > 55 %} class="oscura"{% endif %}>{{ p }}%</span>{% endfor %}
+                {% endfor %}
+              </div>
+            </div>
+            <div class="vista" role="tabpanel" id="ver-reglas" aria-labelledby="tab-reglas">
+              <h3>Lo decidís vos, cuando quieras</h3>
+              <dl class="reglas">
+                {% for regla, valor in [
+                  ("Precio de día", "$55.000"), ("Precio con luz, desde las 20:00", "$70.000"),
+                  ("Tiempo para pagar la seña", "15 minutos"), ("Hasta cuándo se puede mover un turno", "6 horas antes"),
+                  ("Con cuántos días se puede reservar", "7 días"),
+                ] %}
+                <div style="--i: {{ loop.index0 * 1.5 }}"><dt>{{ regla }}</dt><dd>{{ valor }}</dd></div>
+                {% endfor %}
+              </dl>
+            </div>
+            <p class="ejemplo">Datos de ejemplo</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ancho preguntas">
+      <h2 class="escena"><span data-ms="0">Lo que preguntan los dueños</span></h2>
+      <div>
+        <details open><summary>¿La plata de las señas pasa por ustedes?</summary><p>No. Conectás tu cuenta de Mercado Pago y la seña entra ahí. Mercado Pago te descuenta su comisión, como en cualquier cobro.</p></details>
+        <details><summary>¿Y los que me siguen escribiendo o llamando?</summary><p>Cargás el turno a mano desde la agenda y ese horario deja de ofrecerse online.</p></details>
+        <details><summary>¿Pueden reservar dos personas el mismo turno?</summary><p>No. Apenas alguien reserva, ese horario desaparece para los demás.</p></details>
+        <details><summary>¿Tengo que instalar algo?</summary><p>No. Se usa desde el navegador, en la compu o en el celular. Tus clientes entran con un link o un QR.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <section class="cierre">
+    <svg class="lineas" aria-hidden="true"><use href="#cancha"/></svg>
+    <div class="ancho escena">
+      <svg data-ms="0" class="pelota" aria-hidden="true"><use href="#pelota"/></svg>
+      <h2 data-ms="700">Contame de tu complejo y lo dejamos andando</h2>
+      <div data-ms="950">{{ boton_contacto() }}</div>
+    </div>
+  </section>
+  <footer class="ancho">
+    <span>&copy; {{ anio }} {{ marca }}</span>
+    <span>Un producto de XtremosurAE · Desarrollador: <a href="https://www.linkedin.com/in/jpgramos/" target="_blank" rel="noopener">Juan Pablo Gómez</a></span>
+  </footer>
+</body>
+</html>

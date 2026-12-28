@@ -863,3 +863,12 @@ input[type="tel"].celular-largo {
 @media (max-width: 768px) {
   .otra-fecha:not(.activa) span { display: none; }   /* en el celular, solo el ícono */
 }
+
+/* Reservar: la frase del título y cuánto se paga ahora y cuánto después */
+.destacado { color: var(--pico-primary); }
+.desglose { margin: 0 0 1.5rem; padding: 0.25rem 1rem; background: #f4f5f7; border-radius: 10px; }
+.desglose div { display: flex; justify-content: space-between; padding: 0.6rem 0; }
+.desglose div + div { border-top: 1px solid #e2e5ea; }
+.desglose dt, .desglose dd { margin: 0; font-weight: 400; }
+.desglose dd { font-variant-numeric: tabular-nums; }
+.desglose .total dt, .desglose .total dd { font-weight: 700; color: var(--pico-primary); }
