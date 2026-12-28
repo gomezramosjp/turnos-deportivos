@@ -73,6 +73,7 @@ def test_ninguna_ruta_del_panel_abre_un_id_ajeno(app, cliente, pepe, ajeno):
     "/admin", "/admin/agenda/?fecha={fecha}", "/admin/agenda/?fecha={fecha}&tipo_id={tipo}",
     "/admin/canchas/", "/admin/canchas/nueva", "/admin/tipos/", "/admin/fijos/", "/admin/fijos/nuevo",
     "/admin/metricas/?mes={mes}", "/admin/metricas/?mes={mes}&tipo_id={tipo}", "/admin/ajustes/",
+    "/admin/ajustes/reservas", "/admin/ajustes/cobros",
 ])
 def test_ninguna_pagina_del_panel_muestra_algo_ajeno(cliente, pepe, ajeno, manana, url):
     url = url.format(fecha=manana, tipo=ajeno["tipo"].id, mes=f"{manana:%Y-%m}")
@@ -102,8 +103,9 @@ def test_no_se_carga_nada_en_canchas_o_tipos_ajenos(cliente, pepe, ajeno, manana
 def test_horarios_y_ajustes_son_de_cada_uno(cliente, pepe, complejo):
     cliente.post("/admin/horarios/0/editar", data={"hora_apertura": 10, "hora_cierre": 20})
     assert "queda cerrado" in cliente.post("/admin/horarios/1/cerrar", follow_redirects=True).text
-    cliente.post("/admin/ajustes/", data={"nombre": "Pepe FC", "whatsapp": "", "plazo_sena": 60,
-                                          "horas_mover": 1, "dias_reserva": 3})
+    cliente.post("/admin/ajustes/", data={"nombre": "Pepe FC", "whatsapp": ""})
+    cliente.post("/admin/ajustes/reservas", data={"plazo_sena": 60, "horas_mover": 1,
+                                                  "veces_mover": 2, "dias_reserva": 3})
     demo = {h.dia_semana: h.hora_apertura for h in db.session.scalars(
         db.select(HorarioAtencion).filter_by(complejo_id=complejo.id))}
     assert demo == {dia: 8 for dia in range(7)}

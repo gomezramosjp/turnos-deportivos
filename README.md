@@ -21,7 +21,8 @@ Aplicación web para reservar canchas de fútbol 5, fútbol 7 o pádel. El clien
 **Para el administrador**
 - Agenda diaria por tipo de cancha, con el estado de cada turno, buscador y carga manual.
 - Registro de señas y pagos parciales.
-- Plazo para pagar la seña y límite para mover un turno, configurables desde el panel.
+- Plazo para pagar la seña, y cuántas veces y hasta cuándo se puede mover un turno, configurables desde el panel.
+- Dirección y aviso del complejo, que el jugador ve en su turno.
 - Turnos fijos semanales, que se cargan solos en la agenda.
 - Tipos de cancha con precio diferenciado para las horas con luz.
 - Canchas y horarios de atención configurables.

@@ -110,7 +110,7 @@ def conectar():
     """Lleva al dueño a Mercado Pago para que autorice a la app."""
     if not current_app.config["MP_APP_ID"]:
         flash("Todavía no se pueden conectar cuentas de Mercado Pago.")
-        return redirect(url_for("ajustes.editar"))
+        return redirect(url_for("ajustes.cobros"))
     # state: un número al azar que MP devuelve. Prueba que la vuelta es de este pedido
     session["mp_state"] = secrets.token_urlsafe(32)
     pedido = requests.Request("GET", URL_AUTORIZAR, params={
@@ -131,19 +131,19 @@ def volver():
     recibido = request.args.get("state", "")
     if not esperado or not secrets.compare_digest(esperado.encode(), recibido.encode()):
         flash("La conexión venció. Probá de nuevo.")
-        return redirect(url_for("ajustes.editar"))
+        return redirect(url_for("ajustes.cobros"))
     codigo = request.args.get("code")
     datos = codigo and pedir_token(grant_type="authorization_code", code=codigo,
                                    redirect_uri=url_for("cuentas_mp.volver", _external=True))
     if not datos:
         flash("No se conectó la cuenta de Mercado Pago. Probá de nuevo.")
-        return redirect(url_for("ajustes.editar"))
+        return redirect(url_for("ajustes.cobros"))
     cuenta = guardar_cuenta(Complejo.actual().id, datos["access_token"],
                             datos.get("refresh_token"), datos.get("expires_in"))
     cuenta.nombre = nombre_de_cuenta(datos["access_token"])
     db.session.commit()
     flash("¡Listo! Las señas van a tu cuenta de Mercado Pago.", "ok")
-    return redirect(url_for("ajustes.editar"))
+    return redirect(url_for("ajustes.cobros"))
 
 
 @bp.route("/desconectar", methods=["POST"])
@@ -154,4 +154,4 @@ def desconectar():
         db.session.delete(cuenta)
         db.session.commit()
     flash("Desconectaste Mercado Pago. Tus clientes ya no pueden señar online.", "ok")
-    return redirect(url_for("ajustes.editar"))
+    return redirect(url_for("ajustes.cobros"))

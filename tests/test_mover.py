@@ -96,7 +96,7 @@ def test_mover_un_turno_no_bloquea_el_otro(cliente, tipo, manana):
 
 
 @pytest.mark.parametrize("horas, datos, motivo", [
-    (24, {"movido_por_cliente": True}, "ya lo moviste una vez"),
+    (24, {"veces_movido": 1}, "ya lo moviste una vez"),
     (24, {"monto_pagado": 0, "estado": EstadoTurno.CONFIRMADO}, "no tiene la seña paga"),
     (3, {}, "hasta 6 horas antes"),
     (-1, {}, "ya empezó"),

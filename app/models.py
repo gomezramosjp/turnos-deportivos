@@ -20,12 +20,16 @@ class Complejo(db.Model):
     plazo_sena: Mapped[int] = mapped_column(SmallInteger, default=15, server_default="15")    # minutos para pagar la seña
     horas_mover: Mapped[int] = mapped_column(SmallInteger, default=6, server_default="6")     # horas antes para mover el turno
     dias_reserva: Mapped[int] = mapped_column(SmallInteger, default=7, server_default="7")    # días que ve el cliente
+    veces_mover: Mapped[int] = mapped_column(SmallInteger, default=1, server_default="1")     # veces que el cliente mueve un turno
+    direccion: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    aviso: Mapped[str] = mapped_column(String(200), default="", server_default="")            # texto libre para el ticket
 
     __table_args__ = (
         CheckConstraint("slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'", name="ck_complejo_slug_valido"),
         CheckConstraint("plazo_sena BETWEEN 5 AND 1440", name="ck_complejo_plazo_valido"),
         CheckConstraint("horas_mover BETWEEN 0 AND 72", name="ck_complejo_horas_validas"),
         CheckConstraint("dias_reserva BETWEEN 1 AND 14", name="ck_complejo_dias_validos"),
+        CheckConstraint("veces_mover BETWEEN 0 AND 3", name="ck_complejo_veces_validas"),
     )
 
     @classmethod
@@ -258,7 +262,7 @@ class Turno(db.Model):
     motivo_cancelacion: Mapped[Optional[str]] = mapped_column(String(10))
     mp_order_id: Mapped[Optional[str]] = mapped_column(String(64))   # id de la orden de pago
     turno_fijo_id: Mapped[Optional[int]] = mapped_column(ForeignKey("turnos_fijos.id"))
-    movido_por_cliente: Mapped[bool] = mapped_column(default=False, server_default="false")
+    veces_movido: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")   # por el cliente
 
 
     __table_args__ = (

@@ -34,7 +34,7 @@ def mover_turno(turno, fecha, hora, por_cliente=False):
         turno.precio = precio_al_mover(turno, fecha, hora)
         turno.cancha_id, turno.fecha, turno.hora_inicio = cancha_id, fecha, hora
         if por_cliente:
-            turno.movido_por_cliente = True
+            turno.veces_movido += 1
         if turno.monto_pagado:
             turno.registrar_pago(0)   # no suma nada: recalcula Señado o Pagado
         try:

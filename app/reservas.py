@@ -248,20 +248,24 @@ def confirmado(codigo):
                            dia=DIAS[turno.fecha.weekday()],
                            cobra_online=db.session.get(CuentaMP, cancha.complejo_id) is not None,
                            motivo_no_mover=motivo_no_mover(turno),
-                           horas_mover=Complejo.actual().horas_mover)
+                           horas_mover=Complejo.actual().horas_mover,
+                           quedan=Complejo.actual().veces_mover - turno.veces_movido)
 
 def motivo_no_mover(turno):
     """Por qué el cliente no puede mover este turno, o None si puede.
 
-    Cada turno se mueve una sola vez, con la seña paga y hasta el límite que fijó el complejo.
+    Se mueve con la seña paga, las veces y hasta la hora que fijó el complejo.
     """
-    horas = Complejo.actual().horas_mover
+    horas, veces = Complejo.actual().horas_mover, Complejo.actual().veces_mover
     if turno_empezado(turno.fecha, turno.hora_inicio):
         return "Este turno ya empezó: no se puede mover."
     if turno.estado not in MOVIBLES:
         return "Este turno no tiene la seña paga: para moverlo, comunicate con el complejo."
-    if turno.movido_por_cliente:
-        return "Este turno ya lo moviste una vez. Para volver a cambiarlo, comunicate con el complejo."
+    if veces == 0:
+        return "Para cambiar tu turno, comunicate con el complejo."
+    if turno.veces_movido >= veces:
+        cuantas = "una vez" if turno.veces_movido == 1 else f"{turno.veces_movido} veces"
+        return f"Este turno ya lo moviste {cuantas}. Para volver a cambiarlo, comunicate con el complejo."
     if not faltan_horas(horas, turno.fecha, turno.hora_inicio):
         plazo = "1 hora" if horas == 1 else f"{horas} horas"
         return f"Los turnos se mueven hasta {plazo} antes. Para cambiar este, comunicate con el complejo."

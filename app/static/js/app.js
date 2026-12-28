@@ -143,6 +143,7 @@ filasPildoras.forEach(function (fila) {
       if (pedido !== ultimoPedido) return;  // hubo otra selección más reciente
       var nuevo = new DOMParser().parseFromString(html, "text/html");
       zona.replaceWith(nuevo.querySelector(selector));
+      separarCelulares();   // por si la zona nueva trae un campo de celular
     } catch (error) {
       window.location.href = link.href;     // si falla, recarga normal
     } finally {
@@ -293,7 +294,10 @@ document.addEventListener("input", function (evento) {
   if (campo.value[pos - 1] === " ") pos--;   // antes del espacio, para poder borrar
   campo.setSelectionRange(pos, pos);
 });
-document.querySelectorAll('input[type="tel"]').forEach(function (campo) {
-  campo.value = separarCelular(partirCelular(limpiarCelular(campo.value)));
-  campo.dataset.previo = campo.value;
-});
+function separarCelulares() {
+  document.querySelectorAll('input[type="tel"]').forEach(function (campo) {
+    campo.value = separarCelular(partirCelular(limpiarCelular(campo.value)));
+    campo.dataset.previo = campo.value;
+  });
+}
+separarCelulares();

@@ -1,0 +1,28 @@
+{% extends "ajustes/_base.html" %}
+{% block ventana %}
+<h2>Mercado Pago</h2>
+{% if cuenta %}
+<p>Las señas van a la cuenta <strong>{{ cuenta.nombre }}</strong>.</p>
+{% elif se_puede_conectar %}
+<p>Conectá tu cuenta para que tus clientes señen online. La plata va directo a vos.</p>
+{% else %}
+<p>Todavía no se pueden conectar cuentas desde acá. Mientras tanto, marcá las señas a mano en la agenda.</p>
+{% endif %}
+
+{% if se_puede_conectar %}
+<form method="post" action="{{ url_for('cuentas_mp.conectar') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit"{% if cuenta %} class="outline"{% endif %}>{{ "Conectar otra cuenta" if cuenta else "Conectar Mercado Pago" }}</button>
+  {% if cuenta %}
+  <small>Reemplaza a la cuenta actual. Si alguien está pagando una seña justo ahora, puede que tengas que marcarla a mano en la agenda.</small>
+  {% endif %}
+</form>
+{% endif %}
+{% if cuenta %}
+<form method="post" action="{{ url_for('cuentas_mp.desconectar') }}"
+      onsubmit="return confirm('¿Desconectar Mercado Pago? Tus clientes no van a poder señar online.')">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="outline secondary">Desconectar</button>
+</form>
+{% endif %}
+{% endblock %}

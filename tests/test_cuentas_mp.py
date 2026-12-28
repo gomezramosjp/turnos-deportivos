@@ -63,7 +63,7 @@ def test_conectar_guarda_la_cuenta_cifrada_en_su_complejo(cliente, mp, ana, comp
     assert (cuenta.complejo_id, cuenta.nombre) == (ana.id, "ana@mp.com")
     assert "acceso" not in cuenta.access_token and "renovar" not in cuenta.refresh_token
     assert token_de(ana.id) == "acceso-1" and token_de(complejo.id) is None
-    pagina = cliente.get("/admin/ajustes/").text
+    pagina = cliente.get("/admin/ajustes/cobros").text
     assert "ana@mp.com" in pagina and "acceso-1" not in pagina
 
 

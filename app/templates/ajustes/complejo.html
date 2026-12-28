@@ -1,0 +1,23 @@
+{% extends "ajustes/_base.html" %}
+{% block ventana %}
+<form method="post" action="{{ url_for('ajustes.editar') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nombre
+    <input type="text" name="nombre" value="{{ complejo.nombre }}" minlength="2" maxlength="40" required>
+  </label>
+  <label>WhatsApp
+    <span class="campo-celular"><input type="tel" name="whatsapp" value="{{ complejo.whatsapp.removeprefix('549') }}" inputmode="numeric" placeholder="264 412 3456">
+      <small>Para que los jugadores coordinen el pago en efectivo.</small>
+    </span>
+  </label>
+  <label>Dirección
+    <input type="text" name="direccion" value="{{ complejo.direccion }}" maxlength="{{ max_direccion }}" placeholder="Mitre 1234 Oeste, San Juan">
+    <small>Sale en el turno del jugador, con un link al mapa.</small>
+  </label>
+  <label>Aviso para el jugador
+    <textarea name="aviso" rows="3" maxlength="{{ max_aviso }}" placeholder="El estacionamiento es por calle Mitre.">{{ complejo.aviso }}</textarea>
+    <small>También sale en su turno. Si lo dejás vacío, no se muestra.</small>
+  </label>
+  <button type="submit">Guardar</button>
+</form>
+{% endblock %}

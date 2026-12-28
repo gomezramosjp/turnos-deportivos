@@ -1,0 +1,18 @@
+{# Lo común a las tres ventanas: el título y las píldoras. Cada una completa el bloque ventana #}
+{% extends "base.html" %}
+{% block titulo %}Ajustes - {{ complejo.nombre }}{% endblock %}
+{% block contenido %}
+<div class="ajustes">
+  <h1>Ajustes</h1>
+  {# data-zona: lo que app.js reemplaza al cambiar de ventana, sin recargar #}
+  <div class="pildoras segmento" data-zona="#zona-ajustes">
+    <span class="indicador"></span>
+    {% for pagina, texto in [("ajustes.editar", "Tu complejo"), ("ajustes.reservas", "Reservas"), ("ajustes.cobros", "Cobros")] %}
+    <a href="{{ url_for(pagina) }}" class="pildora{% if request.endpoint == pagina %} activa{% endif %}">{{ texto }}</a>
+    {% endfor %}
+  </div>
+  <article id="zona-ajustes">
+    {% block ventana %}{% endblock %}
+  </article>
+</div>
+{% endblock %}

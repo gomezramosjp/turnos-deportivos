@@ -41,6 +41,17 @@
     {% endif %}
   </section>
 
+  {# Lo que cargó el dueño en Ajustes > Tu complejo #}
+  {% if estado != 'CANCELADO' and (complejo.direccion or complejo.aviso) %}
+  <section class="del-complejo">
+    {% if complejo.direccion %}
+    <p><strong>{{ complejo.direccion }}</strong><br>
+      <a href="https://www.google.com/maps/search/?api=1&amp;query={{ complejo.direccion | urlencode }}" target="_blank" rel="noopener">Cómo llegar</a></p>
+    {% endif %}
+    {% if complejo.aviso %}<p class="aviso-complejo">{{ complejo.aviso }}</p>{% endif %}
+  </section>
+  {% endif %}
+
   {% if estado == 'PENDIENTE_SENA' %}
     {% if estado_mp == 'processing' %}
     <p class="aviso procesando">Tu pago se está procesando. Esta página se actualiza sola cuando se acredite.</p>
@@ -94,7 +105,7 @@
     </div>
     <p class="nota">
       {% if motivo_no_mover %}{{ motivo_no_mover }}<br>
-      {% else %}Podés mover este turno una sola vez y hasta
+      {% else %}Podés mover este turno {{ "una vez más" if turno.veces_movido and quedan == 1 else "una sola vez" if quedan == 1 else quedan ~ " veces" }} y hasta
         {%- if horas_mover %} {{ horas_mover }} {{ 'hora' if horas_mover == 1 else 'horas' }} antes{% else %} que empiece{% endif %}, sin perder la seña.<br>{% endif %}
       Quien tenga el link puede ver y cambiar tu turno.</p>
     {% endif %}

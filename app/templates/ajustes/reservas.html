@@ -1,0 +1,27 @@
+{% extends "ajustes/_base.html" %}
+{% block ventana %}
+<form method="post" action="{{ url_for('ajustes.reservas') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Días para adelante que se puede reservar
+    <input type="number" name="dias_reserva" value="{{ complejo.dias_reserva }}" min="1" max="14" required>
+    <small>Contando hoy.</small>
+  </label>
+  <label>Minutos para pagar la seña
+    <input type="number" name="plazo_sena" value="{{ complejo.plazo_sena }}" min="5" max="1440" required>
+    <small>Si no paga a tiempo, el horario se libera. Vale para las reservas nuevas.</small>
+  </label>
+  <label>Veces que el jugador puede mover un turno
+    <select name="veces_mover">
+      {% for texto in ["Ninguna", "1 vez", "2 veces", "3 veces"] %}
+      <option value="{{ loop.index0 }}"{% if loop.index0 == complejo.veces_mover %} selected{% endif %}>{{ texto }}</option>
+      {% endfor %}
+    </select>
+    <small>Vos podés moverlo siempre desde la agenda.</small>
+  </label>
+  <label>Horas antes para mover un turno
+    <input type="number" name="horas_mover" value="{{ complejo.horas_mover }}" min="0" max="72" required>
+    <small>Hasta cuándo puede cambiarlo el jugador. Con 0, hasta que empiece.</small>
+  </label>
+  <button type="submit">Guardar</button>
+</form>
+{% endblock %}
