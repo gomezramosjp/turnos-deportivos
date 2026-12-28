@@ -2,49 +2,57 @@
 {% block titulo %}Precio especial - {{ complejo.nombre }}{% endblock %}
 {% block contenido %}
   <h1>{{ "Editar" if especial else "Nuevo" }} precio especial</h1>
-  <p class="bajada">Vale para las reservas nuevas de todas las semanas. La seña no cambia
-    y los turnos ya reservados mantienen su precio.</p>
-  {# Si el POST falló, conserva lo ingresado; si no, muestra lo guardado #}
-  {% macro valor(campo) %}{{ request.form.get(campo, especial[campo] if especial else "") }}{% endmacro %}
-  {% macro horas(campo, desde, hasta) %}
-    {% set elegida = valor(campo) %}
-    <select name="{{ campo }}" required>
-      <option value="">Elegí</option>
-      {% for h in range(desde, hasta + 1) %}
-        <option value="{{ h }}" {% if h | string == elegida | string %}selected{% endif %}>{{ "%02d:00" % h }}</option>
-      {% endfor %}
-    </select>
-  {% endmacro %}
   <article>
+  {% if especial %}
+    <p><strong>{{ tipo.nombre }}, todos los {{ nombres[dia] | lower }}{{ "s" if dia > 4 }}</strong></p>
+  {% else %}
+    {# Al cambiar de tipo o de día, app.js reemplaza solo #zona-turnos #}
+    {% if tipos | length > 1 %}
+    <div class="pildoras segmento" data-param="tipo_id" data-zona="#zona-turnos">
+      <span class="indicador"></span>
+      {% for t in tipos %}
+        <a href="{{ url_for('tipos.nuevo_especial', tipo_id=t.id, dia=dia) }}"
+           class="pildora {% if t == tipo %}activa{% endif %}">{{ t.nombre }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="pildoras dias" data-param="dia" data-zona="#zona-turnos">
+      <span class="indicador"></span>
+      {% for d in dias %}
+        <a href="{{ url_for('tipos.nuevo_especial', tipo_id=tipo.id, dia=d) }}"
+           class="pildora {% if d == dia %}activa{% endif %}">{{ nombres[d] }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div id="zona-turnos">
   <form method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="grid">
-      <label>Tipo de cancha
-        <select name="tipo_id" required>
-          {% for t in tipos %}
-            <option value="{{ t.id }}" {% if t.id | string == valor("tipo_id") | string %}selected{% endif %}>{{ t.nombre }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label>Día
-        <select name="dia_semana" required>
-          <option value="">Elegí</option>
-          {% for d in dias %}
-            <option value="{{ loop.index0 }}" {% if loop.index0 | string == valor("dia_semana") | string %}selected{% endif %}>{{ d }}</option>
-          {% endfor %}
-        </select>
-      </label>
-    </div>
-    <div class="grid">
-      <label>Desde las {{ horas("hora_desde", 0, 23) }}</label>
-      <label>Hasta las {{ horas("hora_hasta", 1, 24) }}</label>
-      <label>Precio por hora
-        <input type="number" name="precio" required min="1" step="1"
-               value="{{ request.form.get('precio', especial.precio | int if especial else '') }}">
-      </label>
-    </div>
+    {% if not especial %}
+    <input type="hidden" name="tipo_id" value="{{ tipo.id }}">
+    <input type="hidden" name="dia" value="{{ dia }}">
+    {% endif %}
+    <fieldset>
+      <legend>Marcá los turnos que querés rebajar</legend>
+      <div class="horarios marcar">
+        {% for h, ya_tiene in turnos.items() %}
+          <label>
+            <input type="checkbox" name="horas" value="{{ h }}"
+                   {% if ya_tiene %}disabled{% elif h in marcadas %}checked{% endif %}>
+            {{ "%02d:00" % h }}
+            <small>{{ "Ya en " ~ (ya_tiene | pesos) if ya_tiene else tipo.precio_normal(time(h)) | pesos }}</small>
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <label class="angosto">Precio especial
+      <input type="number" name="precio" required min="1" step="1"
+             value="{{ request.form.get('precio', especial.precio | int if especial else '') }}">
+    </label>
     <button type="submit">Guardar</button>
   </form>
+  </div>
   </article>
+  <p class="bajada">Se repite todas las semanas. La seña no cambia y los turnos ya reservados mantienen su precio.</p>
   <a href="{{ url_for('tipos.listar') }}">Volver</a>
 {% endblock %}

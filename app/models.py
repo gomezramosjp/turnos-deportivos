@@ -113,10 +113,14 @@ class PrecioEspecial(db.Model):
                 and self.hora_desde <= hora.hour < self.hora_hasta)
 
     @property
+    def horas(self):
+        """Los turnos que abarca: de 15 a 17 son [15, 16]."""
+        return list(range(self.hora_desde, self.hora_hasta))
+
+    @property
     def precios_normales(self):
-        """Los precios de lista de la franja: son dos si en el medio se prende la luz."""
-        return sorted({self.tipo.precio_normal(time(h))
-                       for h in range(self.hora_desde, self.hora_hasta)})
+        """Los precios de lista de esos turnos: son dos si en el medio se prende la luz."""
+        return sorted({self.tipo.precio_normal(time(h)) for h in self.horas})
 
 
 class Cancha(db.Model):

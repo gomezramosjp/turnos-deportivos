@@ -7,8 +7,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.horarios import DIAS
-from app.models import Complejo, PrecioEspecial, TipoCancha
-from app.propios import buscar_propio, propio_o_404, propios
+from app.models import Complejo, HorarioAtencion, PrecioEspecial, TipoCancha
+from app.propios import propio_o_404, propios
 
 bp = Blueprint("tipos", __name__, url_prefix="/admin/tipos")
 
@@ -95,67 +95,106 @@ def editar(id):
     return render_template("tipos/form.html", tipo=tipo)
 
 
-def leer_especial(form, especial=None):
-    """Lee y valida un precio especial. Devuelve (datos, error)."""
-    tipo = buscar_propio(TipoCancha, form.get("tipo_id", type=int))
-    dia = form.get("dia_semana", type=int)
-    desde = form.get("hora_desde", type=int)
-    hasta = form.get("hora_hasta", type=int)
-    precio = form.get("precio", type=int)
-    if tipo is None or dia not in range(7) or None in (desde, hasta, precio):
-        return None, "Completá tipo de cancha, día, horario y precio."
-    if not 0 <= desde < hasta <= 24:
-        return None, "La hora de fin tiene que ser después de la de inicio."
-    if precio <= 0 or precio < tipo.monto_sena:
-        return None, f"El precio especial no puede ser menor que la seña (${tipo.monto_sena:.0f})."
-    normal = min(tipo.precio_normal(time(h)) for h in range(desde, hasta))
-    if precio >= normal:
-        return None, f"El precio especial tiene que ser menor que el normal (${normal:.0f})."
-    # Dos franjas se pisan si cada una empieza antes de que termine la otra
+def turnos_para_elegir(tipo, dia, especial=None):
+    """Los turnos de ese día: {hora: precio especial que ya tiene, o None}."""
+    horario = db.session.scalar(propios(HorarioAtencion).filter_by(dia_semana=dia))
+    turnos = {}
+    if horario:
+        turnos = {h: None for h in range(horario.hora_apertura, horario.hora_cierre)}
+    if especial:   # los suyos van siempre, aunque el horario del complejo haya cambiado
+        turnos.update({h: None for h in especial.horas})
     for otro in tipo.especiales:
-        if (otro is not especial and otro.dia_semana == dia
-                and desde < otro.hora_hasta and otro.hora_desde < hasta):
-            return None, (f"Ya hay un precio especial el {DIAS[dia].lower()} "
-                          f"de {otro.hora_desde} a {otro.hora_hasta} h para {tipo.nombre}.")
-    return {"tipo_id": tipo.id, "dia_semana": dia, "hora_desde": desde,
-            "hora_hasta": hasta, "precio": precio}, None
+        if otro is not especial and otro.dia_semana == dia:
+            turnos.update({h: otro.precio for h in otro.horas if h in turnos})
+    return dict(sorted(turnos.items()))
 
 
-def form_especial(especial=None):
-    tipos = db.session.scalars(propios(TipoCancha).order_by(TipoCancha.nombre)).all()
-    return render_template("tipos/especial.html", tipos=tipos, dias=DIAS, especial=especial)
+def en_franjas(horas):
+    """Junta las horas seguidas: [15, 16, 18] da [(15, 17), (18, 19)]."""
+    franjas = []
+    for h in sorted(horas):
+        if franjas and franjas[-1][1] == h:
+            franjas[-1] = (franjas[-1][0], h + 1)
+        else:
+            franjas.append((h, h + 1))
+    return franjas
+
+
+def leer_especial(form, tipo, turnos):
+    """Lee y valida los turnos marcados y el precio. Devuelve (horas, precio, error)."""
+    horas = set(form.getlist("horas", type=int))
+    precio = form.get("precio", type=int)
+    error = None
+    if not horas:
+        error = "Marcá al menos un turno."
+    elif any(h not in turnos or turnos[h] is not None for h in horas):
+        error = "Alguno de esos turnos no se puede elegir. Fijate y probá de nuevo."
+    elif precio is None:
+        error = "Escribí el precio."
+    elif precio <= 0 or precio < tipo.monto_sena:
+        error = f"El precio especial no puede ser menor que la seña (${tipo.monto_sena:.0f})."
+    else:
+        normal = min(tipo.precio_normal(time(h)) for h in horas)
+        if precio >= normal:
+            error = f"El precio especial tiene que ser menor que el normal (${normal:.0f})."
+    return horas, precio, error
+
+
+def guardar_especial(tipo, dia, horas, precio, especial=None):
+    """Una fila por cada grupo de turnos seguidos; al editar, reemplaza la que había."""
+    if especial:
+        db.session.delete(especial)
+    for desde, hasta in en_franjas(horas):
+        db.session.add(PrecioEspecial(tipo_id=tipo.id, dia_semana=dia,
+                                      hora_desde=desde, hora_hasta=hasta, precio=precio))
+    db.session.commit()
 
 
 @bp.route("/especiales/nuevo", methods=["GET", "POST"])
 @login_required
 def nuevo_especial():
+    tipos = db.session.scalars(propios(TipoCancha).order_by(TipoCancha.nombre)).all()
+    abiertos = db.session.scalars(
+        propios(HorarioAtencion).order_by(HorarioAtencion.dia_semana)).all()
+    if not tipos or not abiertos:
+        flash("Primero cargá los tipos de cancha y los horarios del complejo.")
+        return redirect(url_for("tipos.listar"))
+    dias = [h.dia_semana for h in abiertos]
+    # Tipo y día pedidos o, si no existen, los primeros
+    tipo_id = request.values.get("tipo_id", type=int)
+    tipo = next((t for t in tipos if t.id == tipo_id), tipos[0])
+    dia = request.values.get("dia", type=int)
+    if dia not in dias:
+        dia = dias[0]
+    turnos = turnos_para_elegir(tipo, dia)
+
     if request.method == "POST":
-        datos, error = leer_especial(request.form)
-        if error:
-            flash(error)
-        else:
-            db.session.add(PrecioEspecial(**datos))
-            db.session.commit()
+        horas, precio, error = leer_especial(request.form, tipo, turnos)
+        if not error:
+            guardar_especial(tipo, dia, horas, precio)
             flash("Precio especial guardado.", "ok")
             return redirect(url_for("tipos.listar"))
-    return form_especial()
+        flash(error)
+    return render_template("tipos/especial.html", tipos=tipos, tipo=tipo, dias=dias, dia=dia,
+                           nombres=DIAS, time=time, turnos=turnos, marcadas=request.form.getlist("horas", type=int))
 
 
 @bp.route("/especiales/<int:id>/editar", methods=["GET", "POST"])
 @login_required
 def editar_especial(id):
     especial = propio_o_404(PrecioEspecial, id)
+    tipo, dia = especial.tipo, especial.dia_semana
+    turnos = turnos_para_elegir(tipo, dia, especial)
+    marcadas = especial.horas
     if request.method == "POST":
-        datos, error = leer_especial(request.form, especial)
-        if error:
-            flash(error)
-        else:
-            for campo, valor in datos.items():
-                setattr(especial, campo, valor)
-            db.session.commit()
+        marcadas, precio, error = leer_especial(request.form, tipo, turnos)
+        if not error:
+            guardar_especial(tipo, dia, marcadas, precio, especial)
             flash("Precio especial actualizado.", "ok")
             return redirect(url_for("tipos.listar"))
-    return form_especial(especial)
+        flash(error)
+    return render_template("tipos/especial.html", especial=especial, tipo=tipo, dia=dia,
+                           nombres=DIAS, time=time, turnos=turnos, marcadas=marcadas)
 
 
 @bp.route("/especiales/<int:id>/quitar", methods=["POST"])

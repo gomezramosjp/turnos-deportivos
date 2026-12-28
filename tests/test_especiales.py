@@ -5,7 +5,8 @@ import pytest
 
 from app import db
 from app.disponibilidad import generar_fijos
-from app.models import Administrador, Cancha, EstadoTurno, PrecioEspecial, Turno, TurnoFijo
+from app.models import (Administrador, Cancha, EstadoTurno, HorarioAtencion,
+                        PrecioEspecial, Turno, TurnoFijo)
 from app.mover import mover_turno
 
 
@@ -31,8 +32,7 @@ def admin(cliente, complejo):
 
 
 def cargar(admin, tipo, **cambios):
-    datos = {"tipo_id": tipo.id, "dia_semana": 0, "hora_desde": 15, "hora_hasta": 16,
-             "precio": 12000, **cambios}
+    datos = {"tipo_id": tipo.id, "dia": 0, "horas": [15], "precio": 12000, **cambios}
     admin.post("/admin/tipos/especiales/nuevo", data=datos)
     return len(db.session.scalars(db.select(PrecioEspecial)).all())
 
@@ -100,33 +100,47 @@ def test_mover_al_horario_rebajado(especial, tipo, manana):
 
 
 def test_el_dueno_lo_carga_y_lo_edita(admin, tipo):
-    assert cargar(admin, tipo) == 1
+    assert cargar(admin, tipo, horas=[15, 16]) == 1
     especial = db.session.scalar(db.select(PrecioEspecial))
-    assert "Lunes de 15 a 16 h" in admin.get("/admin/tipos/").text
-    assert admin.get(f"/admin/tipos/especiales/{especial.id}/editar").status_code == 200
-    admin.post(f"/admin/tipos/especiales/{especial.id}/editar", data={
-        "tipo_id": tipo.id, "dia_semana": 0, "hora_desde": 15, "hora_hasta": 18, "precio": 11000})
-    assert (especial.hora_hasta, especial.precio) == (18, 11000)
+    assert "15:00, 16:00" in admin.get("/admin/tipos/").text
+    editar = f"/admin/tipos/especiales/{especial.id}/editar"
+    assert admin.get(editar).text.count("checked") == 2
+    admin.post(editar, data={"horas": [16, 17, 18], "precio": 11000})
+    especial = db.session.scalars(db.select(PrecioEspecial)).one()
+    assert (especial.horas, especial.precio) == ([16, 17, 18], 11000)
+
+
+def test_turnos_salteados(admin, tipo):
+    assert cargar(admin, tipo, horas=[18, 15, 16]) == 2
+    horas = [e.horas for e in tipo.especiales]
+    assert horas == [[15, 16], [18]]
 
 
 @pytest.mark.parametrize("cambios", [
     {"precio": 4000},                          # menos que la seña
     {"precio": 20000},                         # no es una rebaja
     {"precio": ""},
-    {"hora_hasta": 15},
-    {"hora_hasta": 25},
-    {"dia_semana": 7},
-    {"tipo_id": 0},
+    {"horas": []},
+    {"horas": [7]},                            # el complejo abre a las 8
+    {"horas": [15, 24]},
 ])
 def test_no_guarda_datos_invalidos(admin, tipo, cambios):
     assert cargar(admin, tipo, **cambios) == 0
 
 
-def test_dos_franjas_no_se_pisan(admin, tipo):
-    cargar(admin, tipo, hora_hasta=17)
-    assert cargar(admin, tipo, hora_desde=16, hora_hasta=18) == 1
-    assert cargar(admin, tipo, hora_desde=17, hora_hasta=18) == 2   # empieza cuando termina la otra
-    assert cargar(admin, tipo, dia_semana=1) == 3
+def test_un_turno_no_tiene_dos_precios_especiales(admin, tipo):
+    cargar(admin, tipo, horas=[15, 16])
+    assert "Ya en $12.000" in admin.get(f"/admin/tipos/especiales/nuevo?tipo_id={tipo.id}&dia=0").text
+    assert cargar(admin, tipo, horas=[16, 17]) == 1
+    assert cargar(admin, tipo, horas=[17]) == 2
+    assert cargar(admin, tipo, dia=1) == 3
+
+
+def test_solo_ofrece_los_dias_que_abre(admin, tipo):
+    db.session.execute(db.delete(HorarioAtencion).where(HorarioAtencion.dia_semana == 6))
+    db.session.commit()
+    html = admin.get("/admin/tipos/especiales/nuevo").text
+    assert "Sábado" in html and "Domingo" not in html
 
 
 def test_la_sena_no_supera_un_precio_especial(admin, especial, tipo):
@@ -144,4 +158,3 @@ def test_lo_de_otro_complejo_da_404(admin, especial, tipo):
     db.session.commit()
     assert admin.get(f"/admin/tipos/especiales/{especial.id}/editar").status_code == 404
     assert admin.post(f"/admin/tipos/especiales/{especial.id}/quitar").status_code == 404
-    assert cargar(admin, tipo) == 1            # sigue solo el que ya estaba

@@ -57,13 +57,14 @@
   <div class="overflow-auto">
   <table class="striped tabla-movil">
     <thead>
-      <tr><th>Tipo</th><th>Cuándo</th><th>Precio</th><th></th></tr>
+      <tr><th>Tipo</th><th>Día</th><th>Turnos</th><th>Precio</th><th></th></tr>
     </thead>
     <tbody>
     {% for e in especiales %}
       <tr>
         <td><strong>{{ e.tipo.nombre }}</strong></td>
-        <td>{{ dias[e.dia_semana] }} de {{ e.hora_desde }} a {{ e.hora_hasta }} h</td>
+        <td>{{ dias[e.dia_semana] }}</td>
+        <td data-label="Turnos">{% for h in e.horas %}{{ "%02d:00" % h }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
         <td><strong>{{ e.precio | pesos }}</strong>
           {% for normal in e.precios_normales %}<s>{{ normal | pesos }}</s> {% endfor %}</td>
         <td>

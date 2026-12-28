@@ -614,8 +614,8 @@ body > main { flex: 1; }
 .dias .pildora.activa { color: #ffffff; }
  
 /* Si el servidor tarda, los horarios se atenúan */
-#zona-horarios, #zona-agenda { transition: opacity 0.15s; }
-#zona-horarios.cargando, #zona-agenda.cargando { opacity: 0.4; }
+#zona-horarios, #zona-agenda, #zona-turnos { transition: opacity 0.15s; }
+#zona-horarios.cargando, #zona-agenda.cargando, #zona-turnos.cargando { opacity: 0.4; }
 #zona-horarios + p { margin-top: 1.5rem; }
  
 /* ---------- Ticket ---------- */
@@ -962,3 +962,24 @@ s { opacity: 0.75; }
 .horarios .rebajado { background-color: #eef5e6; }
 .horarios .rebajado small { font-weight: 700; }
 .horarios .rebajado s { display: block; font-weight: 400; }
+
+/* Precio especial: los turnos se marcan tocándolos (el checkbox está, pero no se ve) */
+.marcar label {
+  position: relative;
+  width: auto;
+  margin: 0;
+  padding: 0.7rem 0.5rem;
+  border: 1px solid var(--pico-primary);
+  border-radius: var(--pico-border-radius);
+  color: var(--pico-primary);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.marcar label input[type="checkbox"] { position: absolute; inset: 0; margin: 0; opacity: 0; }
+.marcar label small { display: block; margin: 0; color: inherit; }
+.marcar label:hover { background-color: #eef5e6; }
+.marcar label:has(:checked) { background-color: var(--pico-primary); color: #fff; font-weight: 600; }
+.marcar label:has(:focus-visible) { outline: 2px solid var(--pico-primary); outline-offset: 2px; }
+.marcar label:has(:disabled) { border-color: #dfe3e8; background-color: #f4f5f7; color: #6b7280; cursor: not-allowed; }
+.angosto { max-width: 260px; }
