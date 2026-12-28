@@ -1,14 +1,17 @@
 from collections import Counter
 from datetime import date, timedelta
  
-from flask import Blueprint, render_template, request
+from flask import Blueprint, render_template, request, send_file
 from flask_login import login_required
 from sqlalchemy import func
+from sqlalchemy.orm import joinedload
+from werkzeug.utils import secure_filename
  
 from app import db
 from app.disponibilidad import cancelar_vencidos
 from app.horarios import DIAS
-from app.models import Cancha, DiaEspecial, EstadoTurno, HorarioAtencion, TipoCancha, Turno
+from app.informes import armar_excel, armar_pdf
+from app.models import Cancha, Complejo, DiaEspecial, EstadoTurno, HorarioAtencion, TipoCancha, Turno
 from app.propios import es_propio, propios
 from app.tiempo import ahora_local
 from app.validaciones import orden_natural
@@ -49,9 +52,11 @@ def horas_abiertas(desde, hasta):
     return abiertas
  
  
-@bp.route("/")
-@login_required
-def ver():
+def calcular():
+    """Las métricas del mes y el tipo que vienen en la dirección (?mes=2026-12&tipo_id=1).
+
+    Las usan la página, el Excel y el PDF: así los tres muestran siempre los mismos números.
+    """
     cancelar_vencidos()
     desde = leer_mes(request.args.get("mes"))
     hasta = mes_siguiente(desde)
@@ -141,8 +146,8 @@ def ver():
         .order_by(func.count().desc(), func.sum(Turno.monto_pagado).desc())
         .limit(10)).all()
  
-    return render_template(
-        "metricas/ver.html",
+    return dict(
+        desde=desde, hasta=hasta,
         mes=desde.strftime("%Y-%m"),
         titulo_mes=f"{MESES[desde.month - 1]} {desde.year}",
         anterior=(desde - timedelta(days=1)).strftime("%Y-%m"),
@@ -152,6 +157,47 @@ def ver():
         tomados=tomados, capacidad=capacidad, ocupacion=ocupacion,
         vencidos=cancelados.get("vencido", 0),
         otros_cancelados=sum(cancelados.values()) - cancelados.get("vencido", 0),
-        por_cancha=por_cancha, grilla=grilla, dias=DIAS, clientes=clientes
+        por_cancha=por_cancha, grilla=grilla, dias=DIAS, clientes=clientes,
     )
- 
+
+
+def turnos_del_mes(datos):
+    """[(turno, cancha)] del mes, también los cancelados, para la planilla."""
+    consulta = (db.select(Turno, Cancha).join(Cancha, Turno.cancha_id == Cancha.id)
+                .options(joinedload(Cancha.tipo))
+                .where(es_propio(Cancha),
+                       Turno.fecha >= datos["desde"], Turno.fecha < datos["hasta"]))
+    if datos["tipo"]:
+        consulta = consulta.where(Cancha.tipo_id == datos["tipo"].id)
+    return sorted(db.session.execute(consulta).all(), key=lambda fila: (
+        fila.Turno.fecha, fila.Turno.hora_inicio, orden_natural(fila.Cancha.nombre), fila.Turno.id))
+
+
+def descargar(archivo, datos, extension):
+    """Manda el archivo con un nombre como metricas-complejo-demo-2026-12-futbol-5.pdf"""
+    partes = ["metricas", Complejo.actual().slug, datos["mes"]]
+    if datos["tipo"]:
+        partes.append(datos["tipo"].nombre)
+    nombre = secure_filename(" ".join(partes)).replace("_", "-").lower()
+    return send_file(archivo, as_attachment=True, download_name=f"{nombre}.{extension}")
+
+
+@bp.route("/")
+@login_required
+def ver():
+    return render_template("metricas/ver.html", **calcular())
+
+
+@bp.route("/excel")
+@login_required
+def excel():
+    datos = calcular()
+    archivo = armar_excel(datos, turnos_del_mes(datos), Complejo.actual().nombre)
+    return descargar(archivo, datos, "xlsx")
+
+
+@bp.route("/pdf")
+@login_required
+def pdf():
+    datos = calcular()
+    return descargar(armar_pdf(datos, Complejo.actual().nombre), datos, "pdf")

@@ -10,11 +10,13 @@
   .numeros .valor { font-size: 1.8rem; font-weight: 700; display: block; }
   .numeros { margin-bottom: 1.5rem; }
   .mes-nav a { font-size: 2rem; text-decoration: none; line-height: 1; }
+  .descargas { display: flex; justify-content: center; gap: .75rem; margin-bottom: 1.5rem; }
+  .descargas a { padding: .4rem .9rem; font-size: .9rem; }
   .fila-barra { display: grid; grid-template-columns: 8rem 1fr 5rem; gap: .75rem; align-items: center; margin-bottom: .5rem; }
    @media (max-width: 768px) {
     .numeros { grid-template-columns: repeat(2, 1fr); gap: .75rem; }
     .numeros article { min-width: 0; padding: .9rem; }
-    .numeros .valor { font-size: 1.35rem; }
+    .numeros .valor { font-size: 1.2rem; white-space: nowrap; }
     .fila-barra { grid-template-columns: 5.5rem 1fr auto; gap: .5rem; }
   }
   .barra { background: #eef0f3; border-radius: 999px; height: .75rem; overflow: hidden; }
@@ -52,6 +54,11 @@
     <a href="{{ url_for('metricas.ver', mes=anterior, tipo_id=tipo.id if tipo else None) }}" aria-label="Mes anterior">‹</a>
     <h2>{{ titulo_mes }}</h2>
     <a href="{{ url_for('metricas.ver', mes=siguiente, tipo_id=tipo.id if tipo else None) }}" aria-label="Mes siguiente">›</a>
+  </div>
+  {# Llevan el mes y el tipo que se están viendo #}
+  <div class="descargas">
+    <a role="button" class="outline" href="{{ url_for('metricas.pdf', mes=mes, tipo_id=tipo.id if tipo else None) }}">Descargar PDF</a>
+    <a role="button" class="outline" href="{{ url_for('metricas.excel', mes=mes, tipo_id=tipo.id if tipo else None) }}">Descargar Excel</a>
   </div>
 
   <div class="numeros">
