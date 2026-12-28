@@ -17,6 +17,14 @@ document.querySelectorAll("form.con-envio").forEach(function (form) {
 // Con mouse, el cursor ya espera en Nombre. En el celular no, porque abriría el teclado
 var campoNombre = document.querySelector(".datos [name=nombre]");
 if (campoNombre && matchMedia("(hover: hover) and (pointer: fine)").matches) campoNombre.focus();
+// Después de reservar, "atrás" lleva a los horarios (con el turno a la vista) y no a este formulario ya usado
+var formReserva = document.querySelector("form[data-volver]");
+if (formReserva) {
+  formReserva.addEventListener("submit", function () {
+    formReserva.action = location.href;   // se envía a la dirección de siempre, aunque cambie la barra
+    history.replaceState(null, "", formReserva.dataset.volver);
+  });
+}
 // Al volver con "atrás", se restablece el botón
 window.addEventListener("pageshow", function (evento) {
   if (!evento.persisted) return;
@@ -212,7 +220,7 @@ document.addEventListener("click", function (evento) {
 });
 // Al volver con "atrás", el navegador puede mostrar una copia desactualizada
 window.addEventListener("pageshow", function (evento) {
-  if (evento.persisted && document.querySelector(".ticket")) location.reload();
+  if (evento.persisted && document.querySelector(".cesped, .ticket")) location.reload();
 });
 
 // Celulares: 10 números separados mientras se escriben, 264 418 2527 (o 11 2345 6789).

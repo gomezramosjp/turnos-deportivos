@@ -14,18 +14,18 @@
     </dl>
   </section>
 
-  <form method="post" class="con-envio datos">
+  <form method="post" class="con-envio datos" data-volver="{{ url_for('reservas.elegir', tipo_id=tipo.id, fecha=fecha) }}">
     <h1>Completá tus datos</h1>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {# Si hay un error, vuelve lo que la persona ya había escrito #}
     <label>Nombre
       <input type="text" name="nombre" value="{{ request.form.nombre }}" maxlength="40" required
              pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' \-]{2,40}"
-             title="Solo letras y espacios (2 a 40)" autocomplete="name">
+             title="Solo letras y espacios (2 a 40)" placeholder="Lio Messi" autocomplete="name">
     </label>
     <label>Celular <small>Con código de área, sin 0 ni 15</small>
-      <input type="tel" name="telefono" value="{{ request.form.telefono }}" maxlength="20" required inputmode="numeric"
-             placeholder="264 412 3456" autocomplete="tel">
+      <span class="campo-celular"><input type="tel" name="telefono" value="{{ request.form.telefono }}" maxlength="20" required inputmode="numeric"
+             placeholder="264 412 3456" autocomplete="tel"></span>
     </label>
     <button type="submit">Reservar</button>
   </form>

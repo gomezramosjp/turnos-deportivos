@@ -32,7 +32,7 @@
         <input type="text" name="nombre" required maxlength="40" value="{{ f.get('nombre', '') }}">
       </label>
       <label>Teléfono <small>(opcional)</small>
-        <input type="tel" name="telefono" inputmode="numeric" value="{{ f.get('telefono', '') }}">
+        <span class="campo-celular"><input type="tel" name="telefono" inputmode="numeric" value="{{ f.get('telefono', '') }}"></span>
       </label>
     </div>
     <div class="grid">

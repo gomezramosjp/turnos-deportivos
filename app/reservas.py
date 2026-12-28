@@ -24,6 +24,13 @@ MAX_PENDIENTES = 2
 DIAS_CORTOS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
 
 
+@bp.after_request
+def sin_copia(respuesta):
+    """Al volver con "atrás", el navegador pide la página de nuevo en vez de mostrar una copia vieja."""
+    respuesta.headers["Cache-Control"] = "no-store"
+    return respuesta
+
+
 @bp.route("/reservar/")
 def inicio_viejo():
     """La dirección de antes (links y QR ya compartidos) lleva al primer complejo."""

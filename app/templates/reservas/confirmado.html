@@ -70,7 +70,7 @@
       <form method="post" action="{{ url_for('reservas.corregir', codigo=turno.codigo_reserva) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="text" name="nombre" value="{{ turno.nombre_cliente }}" maxlength="40" required aria-label="Nombre">
-          <input type="tel" name="telefono" value="{{ turno.telefono_cliente }}" inputmode="numeric" required aria-label="Celular">
+          <span class="campo-celular"><input type="tel" name="telefono" value="{{ turno.telefono_cliente }}" inputmode="numeric" required aria-label="Celular"></span>
           <button class="secondary">Guardar cambios</button>
       </form>
     </details>

@@ -66,3 +66,17 @@ def test_un_error_no_borra_lo_que_ya_se_escribio(cliente, tipo, manana):
                           data={"nombre": "Martín Gómez", "telefono": "123"}).text
     assert "Celular inválido" in pagina
     assert 'value="Martín Gómez"' in pagina and 'value="123"' in pagina
+
+
+def test_al_volver_atras_se_ve_el_turno_pendiente(cliente, tipo, manana):
+    """El navegador no guarda copia de los horarios: los pide de nuevo y aparece el turno."""
+    horarios = f"/complejo-demo/?tipo_id={tipo.id}&fecha={manana}"
+    antes = cliente.get(horarios)
+    assert antes.headers["Cache-Control"] == "no-store"
+    assert "mi-turno" not in antes.text
+
+    cliente.post(
+        f"/complejo-demo/nuevo?tipo_id={tipo.id}&fecha={manana}&hora=20:00",
+        data={"nombre": "Juan", "telefono": "2644123456"},
+    )
+    assert "mi-turno" in cliente.get(horarios).text

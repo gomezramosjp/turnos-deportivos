@@ -9,8 +9,9 @@
         <input type="text" name="nombre" value="{{ complejo.nombre }}" minlength="2" maxlength="40" required>
       </label>
       <label>WhatsApp del complejo
-        <input type="tel" name="whatsapp" value="{{ complejo.whatsapp.removeprefix('549') }}" inputmode="numeric" placeholder="264 412 3456">
-        <small>Los clientes lo usan para coordinar el pago en efectivo. Vacío, no se muestra.</small>
+        <span class="campo-celular"><input type="tel" name="whatsapp" value="{{ complejo.whatsapp.removeprefix('549') }}" inputmode="numeric" placeholder="264 412 3456">
+          <small>Los clientes lo usan para coordinar el pago en efectivo. Vacío, no se muestra.</small>
+        </span>
       </label>
       <label>Días para adelante que se puede reservar
         <input type="number" name="dias_reserva" value="{{ complejo.dias_reserva }}" min="1" max="14" required>

@@ -840,12 +840,29 @@ dialog form:not(.acciones) button { background: #374151; border-color: #374151; 
 }
 .mi-turno a { white-space: nowrap; padding: 0.4rem 1rem; }
 
-/* Celulares: bandera y +54 a la izquierda (es un fondo, no forma parte del valor) */
-input[type="tel"] {
-  padding-left: 4.6rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='20'%3E%3Crect y='3' width='21' height='14' rx='2' fill='%2374acdf'/%3E%3Crect y='7.7' width='21' height='4.6' fill='%23fff'/%3E%3Ccircle cx='10.5' cy='10' r='1.8' fill='%23f6b40e'/%3E%3Ctext x='28' y='15' font-family='system-ui,sans-serif' font-size='14' fill='%236b7280'%3E+54%3C/text%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: 0.75rem center;
+/* Celulares: bandera y +54 a la izquierda. Van en el contenedor y no como fondo del campo,
+   porque al autocompletar el navegador borra el fondo */
+.campo-celular { display: grid; align-items: center; margin-bottom: var(--pico-spacing); }
+.campo-celular::before {
+  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='20'%3E%3Crect y='3' width='21' height='14' rx='2' fill='%2374acdf'/%3E%3Crect y='7.7' width='21' height='4.6' fill='%23fff'/%3E%3Ccircle cx='10.5' cy='10' r='1.8' fill='%23f6b40e'/%3E%3Ctext x='28' y='15' font-family='system-ui,sans-serif' font-size='14' fill='%236b7280'%3E+54%3C/text%3E%3C/svg%3E");
+  grid-area: 1 / 1;
+  z-index: 1;
+  height: 20px;
+  margin-left: 0.75rem;
+  line-height: 0;
+  pointer-events: none;   /* un clic en la bandera llega al campo */
+}
+label .campo-celular { margin-top: calc(var(--pico-spacing) * 0.25); }
+.campo-celular small { margin: 0.25rem 0 0; }   /* la ayuda o el aviso, pegado al campo */
+.campo-celular input[type="tel"] { grid-area: 1 / 1; margin: 0; padding-left: 4.6rem; }
+
+/* Autocompletado: sin el celeste del navegador. No deja cambiar el fondo, pero sí taparlo con una sombra */
+input:autofill {
+  -webkit-text-fill-color: var(--pico-form-element-color);
+  box-shadow: inset 0 0 0 100px #fff;
+}
+input:autofill:focus {
+  box-shadow: inset 0 0 0 100px #fff, 0 0 0 var(--pico-outline-width) var(--pico-form-element-focus-color);
 }
 /* Al intentar escribir de más */
 input[type="tel"].celular-largo {
@@ -853,7 +870,10 @@ input[type="tel"].celular-largo {
   box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2);
   animation: temblar 0.3s ease;
 }
-.aviso-celular { display: block; color: #b91c1c; }
+input[type="tel"].celular-largo:autofill {
+  box-shadow: inset 0 0 0 100px #fff, 0 0 0 2px rgba(220, 38, 38, 0.2);
+}
+.campo-celular .aviso-celular { color: #b91c1c; }
 @keyframes temblar {
   25% { transform: translateX(-5px); }
   50% { transform: translateX(5px); }
@@ -920,6 +940,8 @@ input[type="tel"].celular-largo {
   border-radius: 8px;
   font-weight: 400;
 }
+.datos label .campo-celular { margin: 0.4rem 0 0; }
+.datos .campo-celular input[type="tel"] { margin: 0; }
 .datos input:focus { border-color: var(--pico-primary); }
 .datos input::placeholder { color: #9aa39d; }
 .datos button { width: 100%; margin: 0.5rem 0 0; border-radius: 8px; font-size: 1.1rem; font-weight: 600; }
